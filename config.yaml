@@ -1,0 +1,65 @@
+# Seasons / races to pull via FastF1 (Race sessions only)
+data:
+  seasons: [2023, 2024]
+  # Optional: limit to specific events (GP names as FastF1 expects them).
+  # Leave empty to load all available race weekends for each season.
+  events: []
+  cache_dir: data/cache
+  raw_dir: data/raw
+  processed_path: data/processed/pit_features.parquet
+  # Fallback synthetic dataset size if live download fails / --demo is used
+  demo_rows: 8000
+
+features:
+  categorical:
+    - Compound
+    - Track
+    - FreshTyre
+    - Rainfall
+  numeric:
+    - LapNumber
+    - RaceProgress
+    - TyreLife
+    - Stint
+    - Position
+    - GapToLeader
+    - LapTimeSeconds
+    - PaceDelta
+    - TrackTemp
+    - AirTemp
+    - Humidity
+    - SoftFlag
+    - MediumFlag
+    - HardFlag
+    - InterFlag
+    - WetFlag
+
+target: PitNextLap
+
+split:
+  test_size: 0.2
+  random_state: 42
+  # Group by race so the same event never leaks into both train and test
+  group_by: RaceId
+
+cv:
+  n_splits: 5
+  shuffle: true
+  random_state: 42
+
+models:
+  logistic_regression:
+    enabled: true
+  random_forest:
+    enabled: true
+  hist_gradient_boosting:
+    enabled: true
+  xgboost:
+    enabled: true
+  svm:
+    enabled: false  # slow on large data; enable for smaller runs
+
+outputs:
+  report_dir: outputs/reports
+  figures_dir: outputs/figures
+  models_dir: outputs/models
