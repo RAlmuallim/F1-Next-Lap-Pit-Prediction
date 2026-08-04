@@ -123,12 +123,30 @@ def plot_comparison(
     if not test_results.empty and y_test.nunique() > 1:
         best = test_results.iloc[0]["model"]
         pipe = fitted_models[best]
-        pred = ( _predict_proba(pipe, X_test) >= 0.5).astype(int)
-        fig, ax = plt.subplots(figsize=(5, 5))
-        ConfusionMatrixDisplay.from_predictions(y_test, pred, ax=ax, cmap="Reds")
-        ax.set_title(f"Confusion matrix — {best}")
+        pred = (_predict_proba(pipe, X_test) >= 0.5).astype(int)
+        pretty_name = str(best).replace("_", " ").title()
+
+        # Use a wider figure and smaller title font to avoid overlap/truncation.
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ConfusionMatrixDisplay.from_predictions(
+            y_test,
+            pred,
+            ax=ax,
+            cmap="Reds",
+            colorbar=True,
+            values_format="d",
+            text_kw={"fontsize": 16},
+        )
+        ax.set_title(
+            f"Confusion Matrix (Best Model: {pretty_name})",
+            fontsize=16,
+            pad=12,
+        )
+        ax.set_xlabel("Predicted label", fontsize=13)
+        ax.set_ylabel("True label", fontsize=13)
+        ax.tick_params(axis="both", labelsize=12)
         fig.tight_layout()
-        fig.savefig(out / "confusion_matrix_best.png", dpi=150)
+        fig.savefig(out / "confusion_matrix_best.png", dpi=200, bbox_inches="tight")
         plt.close(fig)
 
 

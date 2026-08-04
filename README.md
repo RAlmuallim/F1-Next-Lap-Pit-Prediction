@@ -51,6 +51,20 @@ Tree ensembles cluster around **~0.76 CV ROC-AUC**; logistic regression trails a
 
 Running the pipeline regenerates leaderboards, ROC curves, confusion matrices, and a markdown report under `outputs/`.
 
+### Model visualizations
+
+Cross-validation ROC-AUC comparison:
+
+![Cross-validation ROC-AUC comparison](outputs/figures/cv_roc_auc.png)
+
+ROC curves on held-out races:
+
+![ROC curves on held-out races](outputs/figures/roc_curves.png)
+
+Confusion matrix for the best model:
+
+![Confusion matrix for best model](outputs/figures/confusion_matrix_best.png)
+
 ---
 
 ## Pipeline overview

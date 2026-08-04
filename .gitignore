@@ -6,7 +6,10 @@ venv/
 data/cache/
 data/raw/
 data/processed/
-outputs/
+outputs/*
+!outputs/figures/
+outputs/figures/*
+!outputs/figures/*.png
 *.parquet
 .pytest_cache/
 .mypy_cache/
