@@ -9,6 +9,18 @@ Built as an end-to-end ML project: data ingestion → feature engineering → le
 [![XGBoost](https://img.shields.io/badge/XGBoost-supported-brightgreen.svg)](https://xgboost.readthedocs.io/)
 [![FastF1](https://img.shields.io/badge/Data-FastF1-E10600.svg)](https://docs.fastf1.dev/)
 
+## Model candidates in this project
+
+The workflow is designed to compare multiple modeling families instead of assuming one winner:
+
+- `logistic_regression` (interpretable linear baseline)
+- `random_forest` (non-linear bagging baseline)
+- `hist_gradient_boosting` (strong tree-boosting baseline)
+- `xgboost` (high-capacity boosting model)
+- optional `svm` for smaller experiments
+
+Selection is based on **group-aware CV** and **held-out race performance** (especially ROC-AUC / average precision), not just raw accuracy.
+
 ---
 
 ## Why this problem
@@ -18,6 +30,13 @@ Pit timing is one of the highest-leverage decisions in Formula 1. The task is fr
 > Given everything observable at the end of lap *n*, will this car pit on lap *n+1*?
 
 That framing mirrors a real-time strategy alert: the model must decide **before** the pit entry, not after.
+
+In practice, prediction errors have different race-strategy costs:
+
+- **False negative (missed pit call):** you stay out too long, lose pace on worn tyres, risk undercut exposure, and can miss Safety Car/VSC pit windows.
+- **False positive (unnecessary pit call):** you pit too early, add avoidable pit-lane time loss, and may compromise stint length or tyre allocation.
+
+Because these costs are asymmetric by race context, this project emphasizes probability ranking and threshold tuning so strategy teams can adjust precision/recall tradeoffs per scenario.
 
 **Challenges addressed in this repo:**
 
@@ -248,4 +267,4 @@ f1-pit-prediction/
 
 ## License
 
-Add a `LICENSE` file before publishing if you want an explicit open-source grant (e.g. MIT). Until then, the default is that others should ask before reusing the code commercially.
+This project is licensed under the [MIT License](LICENSE).
