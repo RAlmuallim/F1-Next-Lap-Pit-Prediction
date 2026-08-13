@@ -1,4 +1,4 @@
-# F1 Next-Lap Pit Prediction using Machine Learning Models
+# F1 Next-Lap Pit Prediction Using Machine Learning Models
 
 **Supervised machine learning pipeline that predicts whether a Formula 1 car will pit on the following lap**, using official timing and weather data from [FastF1](https://docs.fastf1.dev/).
 
