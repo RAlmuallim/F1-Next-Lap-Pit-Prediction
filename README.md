@@ -2,6 +2,15 @@
 
 Given the information available when a Formula 1 driver finishes lap *n*, this project estimates the probability they will enter the pits on lap *n+1*. It uses FastF1 race data and compares logistic regression, random forest, histogram gradient boosting, and XGBoost.
 
+## Why predict a pit stop one lap ahead?
+
+Tyre wear, traffic, changing weather, and Safety Car or Virtual Safety Car periods can make a pit window open or close within a lap. A next-lap forecast gives a strategy analyst an earlier signal to review. The target is the pit entry that actually occurred in the race.
+
+- **Missed pit entry (false negative).** An analyst can miss the chance to prepare for a stop or to review an undercut or Safety Car window. An extra lap on worn tyres can also cost time.
+- **False alarm (false positive).** A false alarm can distract the team from the calls that need attention. Acting on a premature call can cost pit-lane time, send the driver back into traffic, or leave a longer stint on the next tyre set.
+
+The costs vary by stint and race state, so the pipeline reports how well the models rank likely pit entries and what happens at a fixed threshold.
+
 ## How the validation changed
 
 The original pipeline held out entire grands prix and used `GroupKFold` by race on the training set. That kept laps from the same event out of both sides of a split. It still built features from completed races before splitting them, so an early lap could carry information from later in the same race, even in the holdout.
@@ -13,8 +22,6 @@ The original pipeline held out entire grands prix and used `GroupKFold` by race 
 | Weather | The nearest weather observation could come from after the lap ended. | Join the last reading at or before lap end. Missing readings stay missing. |
 | Tyres | FastF1 could apply a later tyre correction to the start of a stint. | Count observed pit exits and join the timestamped tyre updates available for that stint by lap end. |
 | XGBoost class weight | The negative-to-positive ratio included validation and holdout labels. | Compute the ratio from each fold's training labels, and recompute it from all training races for the final fit. |
-
-The other inputs are track, lap time, compound and tyre age, position, a position-based gap proxy, and weather. Each fold fits its own preprocessing on the training races. The next lap's pit-entry flag supplies the label separately. The supervised table excludes each driver's final lap and rows where the driver is already on a pit-in or pit-out lap.
 
 ## Verified results on 2023–24 races
 
@@ -35,40 +42,149 @@ The saved run behind the historical README put XGBoost at **0.1366 average preci
 
 The [benchmark manifest](benchmarks/2023-2024.json) records the exact nine held-out race IDs, the raw snapshot hashes, the cohort and label checks, software versions, and results for each run. FastF1 reconstructs some historical timing and position from later packets. This evaluation used historical lap timestamps. Live feed arrival times and latency remain unverified.
 
+## Pipeline overview
+
+```text
+FastF1 race sessions + local cache
+  -> lap-end timing, tyre and weather inputs + separate PitNextLap labels
+  -> race-grouped train/test split
+  -> training-race GroupKFold and model selection
+  -> held-out metrics, figures and fitted model pipelines
+```
+
+1. **Collect.** Load Race sessions via FastF1 and cache the responses under `data/cache/`. Flatten the timing, tyre, and weather data into one row per driver lap.
+2. **Engineer.** Compute pace and tyre features using observations through lap end. Attach the next lap's pit-entry flag separately to create the supervised table.
+3. **Split.** Hold out entire races by `RaceId`. The published run uses a 20% holdout and random seed 42.
+4. **Compare.** Fit each classifier and its preprocessing in five `GroupKFold` folds on training races. Select the saved model by mean validation average precision.
+5. **Evaluate and save.** Refit on all training races, score the models on the holdout, and save the leaderboards, figures, classification report, and fitted pipelines.
+
+### Features and target
+
+| Category | Features | What they capture |
+| --- | --- | --- |
+| Circuit | `Track` | Differences in strategy across circuits |
+| Tyres | `Compound`, `TyreLife`, `FreshTyre`, compound flags | Compound choice, tyre age, and whether the fitted set was new |
+| Race state | `LapNumber`, `Stint`, `Position`, `GapToLeader` | Where the driver is in the race and in the running order |
+| Pace | `LapTimeSeconds`, `PaceDelta` | Current pace and how it compares with the driver's current stint through that lap |
+| Weather | `TrackTemp`, `AirTemp`, `Humidity`, `Rainfall` | Conditions that can shift tyre choice and pit timing |
+
+`GapToLeader` is the number of positions back from the lead, calculated as `max(Position - 1, 0)`. The target `PitNextLap` is 1 when the same driver records a pit entry on the following lap. The supervised table excludes the driver's final observed lap, current pit-in and pit-out laps, and rows missing required fields such as tyre life or position.
+
+### Models and validation
+
+| Model | Role and class weighting |
+| --- | --- |
+| Logistic Regression | Interpretable linear baseline with `class_weight="balanced"` |
+| Random Forest | Bagged trees with `balanced_subsample` weights |
+| HistGradientBoosting | Histogram-based boosted trees with `class_weight="balanced"` |
+| XGBoost | Boosted trees with `scale_pos_weight` fitted on each training partition |
+| RBF SVM | Optional nonlinear model for smaller experiments, disabled in the published run |
+
+Each estimator uses a scikit-learn `Pipeline` and `ColumnTransformer`. Numeric inputs use median imputation and scaling. Categorical inputs use imputation and one-hot encoding. Each fold learns these transformations from its own training races, and the final fitted transformations ship with the saved classifier.
+
+Pit entries are rare. A constant forecast for staying out would be **96.34% accurate** on this holdout. Average precision measures how well the ranking surfaces positive laps and leads the model comparison. ROC-AUC provides a second ranking measure. Precision answers how many pit alerts correspond to an actual entry, and recall answers how many actual entries the model catches. The reports also include F1 and accuracy at 0.5.
+
+The stack uses Python and FastF1 for collection, pandas and NumPy for feature computation, PyArrow for Parquet, scikit-learn and XGBoost for modeling, Matplotlib and seaborn for plots, and PyYAML and joblib for configuration and model storage. [FastF1 project](https://pypi.org/project/fastf1/)
+
 ## Run the pipeline
 
-Install the package in a Python 3.10+ environment from the repository root. The benchmark manifest records the versions used for the published results.
+### Install
+
+To get the source, clone the repository.
 
 ```bash
-python -m venv .venv
+git clone https://github.com/RAlmuallim/F1-Next-Lap-Pit-Prediction.git
+cd F1-Next-Lap-Pit-Prediction
+```
+
+From the repository root, create and activate a Python 3.10+ virtual environment, then install the package. The [benchmark manifest](benchmarks/2023-2024.json) records the versions used for the published results.
+
+```powershell
 # Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS or Linux
-# source .venv/bin/activate
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -e .
 ```
 
-Reproduce the published comparison with the supplied `config.yaml`. With an empty cache, run the first command. With the FastF1 sessions already cached, use the second.
+```bash
+# macOS or Linux
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+```
+
+The install also exposes the `f1-pit-predict` console command. See `python scripts/run_pipeline.py --help` for the command-line options.
+
+### Demo
+
+Use the synthetic demo to check the stack without downloading race sessions.
+
+```bash
+python scripts/run_pipeline.py --demo
+```
+
+To keep an existing real-data run's artifacts, copy `config.yaml` to `config.demo.yaml` and give `data.processed_path` and all three `outputs` directories separate demo paths. Then run `python scripts/run_pipeline.py --demo --config config.demo.yaml`.
+
+### Real race data
+
+The default run trains on all eligible laps in the configured seasons, 2023 and 2024. Edit [`config.yaml`](config.yaml) to change seasons, feature lists, folds, or enabled models. `--events` limits collection to named grands prix in those seasons.
+
+```bash
+python scripts/run_pipeline.py
+python scripts/run_pipeline.py --events "Bahrain Grand Prix" "Monaco Grand Prix" "British Grand Prix"
+```
+
+Once the FastF1 cache is populated, `--offline` rebuilds features using the cached sessions. `--skip-collect` reuses the configured engineered table when present. Use a table from the intended real-data run when comparing models.
+
+### Reproduce the matched benchmark
+
+Use the default config and keep all 46 races. With an empty cache, collect race sessions with the first command. With a populated cache, use the second. After a corrected benchmark run, the third command reuses its engineered data.
 
 ```bash
 python scripts/run_pipeline.py --benchmark-manifest benchmarks/2023-2024.json
 python scripts/run_pipeline.py --offline --benchmark-manifest benchmarks/2023-2024.json
+python scripts/run_pipeline.py --skip-collect --benchmark-manifest benchmarks/2023-2024.json
 ```
 
-The run rebuilds lap features from FastF1 and checks the benchmark's lap keys, labels, and held-out races. The default command `python scripts/run_pipeline.py` trains on all eligible laps for the configured seasons. After a corrected benchmark run, reuse its engineered data with `--skip-collect --benchmark-manifest benchmarks/2023-2024.json`.
+The benchmark checks the original lap keys and labels and the exact holdout race IDs against the manifest. The verified run rebuilt 51,023 raw laps from 46 cached sessions, and reusing the corrected feature table reproduced the matched metrics.
 
-Run the regression tests and synthetic demo with the following commands. The demo writes to the configured paths, so use `--config` with separate output and processed-data paths to keep the race artifacts.
+### Regression tests
 
 ```bash
 python -m unittest discover -s tests -v
-python scripts/run_pipeline.py --demo
 ```
 
-The seven tests passed. They cover feature stability when future laps or readings change, stint resets, separation of labels and features, disjoint races, fold-local preprocessing and class weighting, and the CLI. The demo ran separately. The real command rebuilt 51,023 raw laps from 46 cached sessions, and reusing the corrected feature table produced the same matched metrics.
+The seven tests cover feature stability when future laps or readings change, stint resets, separation of labels and features, disjoint races, fold-local preprocessing and class weighting, and the CLI.
+
+## Project structure
+
+```text
+config.yaml                           Data, features, splits and model settings
+pyproject.toml                        Package and console entry point
+benchmarks/2023-2024.json              Matched cohort, raw hashes and results
+scripts/run_pipeline.py               Pipeline entry point
+src/f1_pit_prediction/
+  data/collect.py                     FastF1 ingestion and lap-end joins
+  data/features.py                    Pace features, labels and row eligibility
+  data/demo.py                        Synthetic lap data
+  models/train.py                     Preprocessing, validation and training
+  models/evaluate.py                  Metrics, plots and reports
+  pipeline.py                        Pipeline orchestration
+tests/test_point_in_time.py           Regression tests
+```
 
 ## Outputs
 
-FastF1 caches sessions in `data/cache/`. The collector writes corrected race-level data under `data/raw/point_in_time/`, and the engineered table is saved as `data/processed/pit_features_point_in_time.parquet`. Each run writes leaderboards and a report to `outputs/reports/` and saves the selected preprocessing and classifier together as `outputs/models/best_model.joblib`.
+| Artifact | What it contains |
+| --- | --- |
+| `data/cache/` | Cached FastF1 session data |
+| `data/raw/point_in_time/` | Corrected per-race lap tables |
+| `data/processed/pit_features_point_in_time.parquet` | Engineered real laps, before optional benchmark filtering |
+| `outputs/reports/cv_results.csv` | Training-race cross-validation leaderboard |
+| `outputs/reports/test_results.csv` | Held-out race metrics |
+| `outputs/reports/report.md` and `outputs/reports/summary.json` | Classification report, metrics, counts, and split metadata |
+| `outputs/models/best_model.joblib` | CV-selected estimator with its fitted preprocessing |
+| `outputs/figures/` | Plots regenerated by each run. The figures below are from the corrected matched benchmark. |
 
 ### Benchmark figures
 
@@ -79,6 +195,14 @@ FastF1 caches sessions in `data/cache/`. The collector writes corrected race-lev
 ![Held-out test metrics](outputs/figures/test_metrics_heatmap.png)
 
 ![Confusion matrix for the XGBoost model selected by cross-validation](outputs/figures/confusion_matrix_best.png)
+
+## Possible extensions
+
+- Add time gaps and Safety Car or Virtual Safety Car status from timestamped observations available by lap end.
+- Tune decision thresholds with out-of-fold predictions from training races to match the cost of false alarms and missed stops.
+- Tune tree hyperparameters with race-grouped validation and compare sequence models that learn from recent laps.
+- Inspect which inputs drive predictions with model explanations and audit failure cases by circuit, weather, and race phase.
+- Replay a session one lap at a time to test feature availability and measure latency before evaluating a live alert.
 
 ## License
 
