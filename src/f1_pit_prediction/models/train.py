@@ -65,11 +65,7 @@ def build_preprocessor(
     )
 
 
-def build_model_zoo(
-    config: dict[str, Any],
-    *,
-    scale_pos_weight: float = 1.0,
-) -> dict[str, Any]:
+def build_model_zoo(config: dict[str, Any]) -> dict[str, Any]:
     """Return enabled sklearn-compatible estimators keyed by name."""
     enabled = config.get("models", {})
     zoo: dict[str, Any] = {}
@@ -102,7 +98,6 @@ def build_model_zoo(
 
     if enabled.get("xgboost", {}).get("enabled", True):
         xgb = _optional_xgb(
-            scale_pos_weight=scale_pos_weight,
             random_state=config["split"]["random_state"],
             n_jobs=-1,
         )
@@ -125,8 +120,9 @@ def prepare_xy(
     config: dict[str, Any],
 ) -> tuple[pd.DataFrame, pd.Series, pd.Series, list[str], list[str]]:
     target = config["target"]
-    categorical = [c for c in config["features"]["categorical"] if c in df.columns]
-    numeric = [c for c in config["features"]["numeric"] if c in df.columns]
+    excluded = {target, "PitNextLap", "PitInThisLap", "IsPitOutLap", "RaceProgress"}
+    categorical = [c for c in config["features"]["categorical"] if c in df.columns and c not in excluded]
+    numeric = [c for c in config["features"]["numeric"] if c in df.columns and c not in excluded]
     feature_cols = categorical + numeric
 
     X = df[feature_cols].copy()
@@ -167,13 +163,30 @@ def group_train_test_split(
 
 
 SCORING = {
-    "roc_auc": "roc_auc",
     "average_precision": "average_precision",
+    "roc_auc": "roc_auc",
     "f1": "f1",
     "precision": "precision",
     "recall": "recall",
     "accuracy": "accuracy",
 }
+
+
+class _XGBPipeline(Pipeline):
+    def fit(self, X: pd.DataFrame, y: pd.Series, **params: Any) -> Pipeline:
+        # scikit-learn clones the pipeline and supplies only training labels to fit.
+        positives = int(y.sum())
+        negatives = len(y) - positives
+        weight = negatives / positives if positives else 1.0
+        self.set_params(model__scale_pos_weight=weight)
+        return super().fit(X, y, **params)
+
+
+def _make_pipeline(estimator: Any, preprocessor: ColumnTransformer) -> Pipeline:
+    pipeline_type = (
+        _XGBPipeline if "scale_pos_weight" in estimator.get_params(deep=False) else Pipeline
+    )
+    return pipeline_type([("preprocess", preprocessor), ("model", estimator)])
 
 
 def cross_validate_model(
@@ -185,12 +198,7 @@ def cross_validate_model(
     groups: pd.Series,
     n_splits: int,
 ) -> dict[str, float]:
-    pipe = Pipeline(
-        steps=[
-            ("preprocess", preprocessor),
-            ("model", estimator),
-        ]
-    )
+    pipe = _make_pipeline(estimator, preprocessor)
     n_unique = groups.nunique()
     splits = min(n_splits, n_unique)
     if splits < 2:
@@ -223,12 +231,7 @@ def fit_pipeline(
     X: pd.DataFrame,
     y: pd.Series,
 ) -> Pipeline:
-    pipe = Pipeline(
-        steps=[
-            ("preprocess", preprocessor),
-            ("model", estimator),
-        ]
-    )
+    pipe = _make_pipeline(estimator, preprocessor)
     pipe.fit(X, y)
     return pipe
 
@@ -244,8 +247,6 @@ def run_experiment(
 
     X, y, groups, categorical, numeric = prepare_xy(df, config)
     pos = int(y.sum())
-    neg = int(len(y) - pos)
-    scale_pos_weight = (neg / pos) if pos else 1.0
     logger.info(
         "Dataset: %d rows | positives (pit next lap): %d (%.2f%%)",
         len(y),
@@ -261,7 +262,7 @@ def run_experiment(
         random_state=config["split"]["random_state"],
     )
 
-    zoo = build_model_zoo(config, scale_pos_weight=scale_pos_weight)
+    zoo = build_model_zoo(config)
     cv_rows: list[dict[str, float]] = []
     test_rows: list[dict[str, float]] = []
     fitted: dict[str, Pipeline] = {}
@@ -283,14 +284,13 @@ def run_experiment(
 
         logger.info("Fitting %s on full train set ...", name)
         pre_final = build_preprocessor(categorical, numeric)
-        # Re-instantiate estimator for clean fit after CV cloning
-        fresh_zoo = build_model_zoo(config, scale_pos_weight=scale_pos_weight)
-        pipe = fit_pipeline(fresh_zoo[name], pre_final, X_train, y_train)
+        # cross_validate fits clones, leaving this estimator unfitted.
+        pipe = fit_pipeline(estimator, pre_final, X_train, y_train)
         fitted[name] = pipe
         test_rows.append(evaluate_on_test(name, pipe, X_test, y_test))
 
-    cv_df = pd.DataFrame(cv_rows).sort_values("cv_roc_auc_mean", ascending=False)
-    test_df = pd.DataFrame(test_rows).sort_values("test_roc_auc", ascending=False)
+    cv_df = pd.DataFrame(cv_rows).sort_values("cv_average_precision_mean", ascending=False)
+    test_df = pd.DataFrame(test_rows).sort_values("test_average_precision", ascending=False)
 
     return {
         "cv_results": cv_df,
@@ -302,6 +302,9 @@ def run_experiment(
             "n_test": len(X_test),
             "train_races": int(g_train.nunique()),
             "test_races": int(g_test.nunique()),
+            "test_race_ids": sorted(g_test.unique().tolist()),
+            "train_positives": int(y_train.sum()),
+            "test_positives": int(y_test.sum()),
             "positive_rate_train": float(y_train.mean()),
             "positive_rate_test": float(y_test.mean()),
         },

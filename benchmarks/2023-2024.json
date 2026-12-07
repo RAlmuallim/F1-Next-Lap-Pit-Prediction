@@ -1,0 +1,970 @@
+{
+  "seasons": [
+    2023,
+    2024
+  ],
+  "legacy_commit": "ba068aa3a4ceeabea3c919c657748beff72e13ea",
+  "split": {
+    "group_by": "RaceId",
+    "random_state": 42,
+    "test_size": 0.2,
+    "cv_folds": 5,
+    "test_race_ids": [
+      "2023_Bahrain_Grand_Prix",
+      "2023_United_States_Grand_Prix",
+      "2024_Australian_Grand_Prix",
+      "2024_Bahrain_Grand_Prix",
+      "2024_Canadian_Grand_Prix",
+      "2024_Emilia_Romagna_Grand_Prix",
+      "2024_Italian_Grand_Prix",
+      "2024_Spanish_Grand_Prix",
+      "2024_United_States_Grand_Prix"
+    ]
+  },
+  "cohort": {
+    "engineered_rows": 46685,
+    "positive_rows": 1588,
+    "train_rows": 37446,
+    "train_positives": 1250,
+    "test_rows": 9239,
+    "test_positives": 338,
+    "sorted_lap_keys_and_target_csv_sha256": "57335d51e21f878974643098852198c77754c54381c3782b07370aebcdb34f1f",
+    "excluded_corrected_laps": [
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        36.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        37.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        38.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        39.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        40.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        41.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        42.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        43.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        44.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        45.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        46.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        47.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        48.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        49.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        50.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        51.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        52.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        53.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        54.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        55.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        56.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        57.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        58.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        59.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        60.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        61.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        62.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        63.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        64.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        65.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        66.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        67.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        68.0
+      ],
+      [
+        "2023_Canadian_Grand_Prix",
+        "TSU",
+        69.0
+      ]
+    ],
+    "exclusion_reason": "These laps had missing legacy TyreLife and were outside the original evaluation cohort."
+  },
+  "raw_snapshot": {
+    "sessions": 46,
+    "rows": 51023,
+    "legacy_directory": "data/raw",
+    "corrected_directory": "data/raw/point_in_time",
+    "legacy_processed_sha256": "abea3126844d33bd6a646f69196cfbbc1c7fd54329d4503b95ff57b0b8b08f4c",
+    "files": [
+      {
+        "filename": "2023_Abu_Dhabi_Grand_Prix.parquet",
+        "rows": 1157,
+        "legacy_sha256": "1991044c67ef9614e379515b3e03e663d25cacad3a0b40563014057464470809",
+        "corrected_sha256": "d3d7fcd045e6cc32cbb4d69d831bab0bd0709928150de7f46083c5d1edb3b61d"
+      },
+      {
+        "filename": "2023_Australian_Grand_Prix.parquet",
+        "rows": 1003,
+        "legacy_sha256": "6292d2cdb82dc42be8b22711880f120303dfa1eec92fd3142d05b01c92d84e6a",
+        "corrected_sha256": "a7dae9feeae1c773fed7e94c84ce6ff7eb27d155b993334411f960de6e9ddb63"
+      },
+      {
+        "filename": "2023_Austrian_Grand_Prix.parquet",
+        "rows": 1354,
+        "legacy_sha256": "6db9c8f8131f09b81e6675eadc0173e4a0b6df8651f95548395d1d96ec5b1b38",
+        "corrected_sha256": "f4fd91564fefafa0032a167202069a49477d4587be5987564c8ac8448ac64561"
+      },
+      {
+        "filename": "2023_Azerbaijan_Grand_Prix.parquet",
+        "rows": 962,
+        "legacy_sha256": "c8355ff5abe43840141a92e5f0dd0cd0bc9664d8d35694631c8617ebf4f658c0",
+        "corrected_sha256": "e61afb27b18efc658a61d096df13219b4a61e70e4e29730c7cd5a97996f58ccf"
+      },
+      {
+        "filename": "2023_Bahrain_Grand_Prix.parquet",
+        "rows": 1056,
+        "legacy_sha256": "7540f061aa98063b7a27d0b38730d29e93c9bd284bb5f650776e6645e1d6043b",
+        "corrected_sha256": "8441d1cbbb373d449cfed808be333e2601b90ebe107945fc1e0f4958ba3c6707"
+      },
+      {
+        "filename": "2023_Belgian_Grand_Prix.parquet",
+        "rows": 816,
+        "legacy_sha256": "160987f82db0be18583a66e2f4f3c6f60390b0338723e58473f2441251b21869",
+        "corrected_sha256": "e7600449986fbe905e8de8444542b274bbebd8798debe1a47f96b99990390a23"
+      },
+      {
+        "filename": "2023_British_Grand_Prix.parquet",
+        "rows": 971,
+        "legacy_sha256": "1ef53a2be5e81dddb99c2736df048d06fd01c6f1fc0f6e4d6b8ca428a6bb78ca",
+        "corrected_sha256": "c78bfdc6fdd06cb3eaf4ff2e9c0c87f7b8aa3329e33cc7f3ce2c2966e38d01d6"
+      },
+      {
+        "filename": "2023_Canadian_Grand_Prix.parquet",
+        "rows": 1317,
+        "legacy_sha256": "a4fea1d30805470acb38bcae78739f43b81db4b4591f7852c641cf31b02621b5",
+        "corrected_sha256": "6e4684a05bd5712e22fc27e0de914dd36ed580800eb70eb454a4ac92c8735c26"
+      },
+      {
+        "filename": "2023_Dutch_Grand_Prix.parquet",
+        "rows": 1343,
+        "legacy_sha256": "283574faf0c8f66ad348f27e3b0f69ff5be551cfac9d4feb7073864989bb7323",
+        "corrected_sha256": "582612e6e07e7b9d97e284cc5e00ef208160aa0ec45e4bb41353e39c2d623a9f"
+      },
+      {
+        "filename": "2023_Hungarian_Grand_Prix.parquet",
+        "rows": 1252,
+        "legacy_sha256": "d396c1041236b32ba3342d2f7b3faa34b032967d6d1600faeacbda2df741e220",
+        "corrected_sha256": "28db026dafd855cd0304c9ad8064cc8739a0f2a9134a0e1fcfe83bfaf2a78bfb"
+      },
+      {
+        "filename": "2023_Italian_Grand_Prix.parquet",
+        "rows": 957,
+        "legacy_sha256": "aba62fe610d437a922008a36240a279903ef521069d9b37ed97038b25771a042",
+        "corrected_sha256": "112855951bca9f7fa2861dfe5e73823c820a0faa4bae1b17fedabc5ff027831f"
+      },
+      {
+        "filename": "2023_Japanese_Grand_Prix.parquet",
+        "rows": 880,
+        "legacy_sha256": "ef76e948a356d47a35ef1853924baec4c5e11bc8b13f5fff36d6f7f7ddb6be19",
+        "corrected_sha256": "b34f677d672782dbd7e4d599eb7dcaa1d53318377bf9679d859ce3072afb3268"
+      },
+      {
+        "filename": "2023_Las_Vegas_Grand_Prix.parquet",
+        "rows": 946,
+        "legacy_sha256": "9c6473260c95179d4b2254d4c5dcca6a8588e9d8dfd72c6aaf0f2ddb38110f79",
+        "corrected_sha256": "fd6d617662c97a431b9b17c9578272e1eaa8580d94ba8ee43b064a2e91aab878"
+      },
+      {
+        "filename": "2023_Mexico_City_Grand_Prix.parquet",
+        "rows": 1282,
+        "legacy_sha256": "ec728fb488195f6e702b9a3e26a5290000c2df636a2c8c000742f3c90d213890",
+        "corrected_sha256": "b541f6add78faba2a2710fc947d34f00ed8a9ce644685bf438970a02fa3d88ab"
+      },
+      {
+        "filename": "2023_Miami_Grand_Prix.parquet",
+        "rows": 1138,
+        "legacy_sha256": "acb832aa58f00562215cf80cee337b880da5f97fff938365dd1ba70a2480701f",
+        "corrected_sha256": "e50f20759e0842e570a0efdd53a9665bb1ac900be4146322095989d3777465a0"
+      },
+      {
+        "filename": "2023_Monaco_Grand_Prix.parquet",
+        "rows": 1515,
+        "legacy_sha256": "1747b5a3a5e564b7f80af2d8cd2439328c78aadea30b3d6d821cf2f4955206c6",
+        "corrected_sha256": "acf38bf1b31fd0d09aa15968327bb5195f5bbd11c6c717b01499b2499488deb5"
+      },
+      {
+        "filename": "2023_Qatar_Grand_Prix.parquet",
+        "rows": 1006,
+        "legacy_sha256": "66894920e7df5bbc802d0c9a6ea0f142c7f231f98f4dcc9a3293eace159932d5",
+        "corrected_sha256": "a02d68a937f65a950aa77583ac4e596cebe649d5d4fb428b4169762ece8c25c4"
+      },
+      {
+        "filename": "2023_Saudi_Arabian_Grand_Prix.parquet",
+        "rows": 943,
+        "legacy_sha256": "c55c26636c2e924164471b193b113589b20f3834b97bc7e51f84415fc39033c4",
+        "corrected_sha256": "5976556d1523b1b5ddfd1aa35444bc9d26753225536152d5bf3d695cbf66eb01"
+      },
+      {
+        "filename": "2023_Singapore_Grand_Prix.parquet",
+        "rows": 1088,
+        "legacy_sha256": "6b6ec8b32d9bc7d432fc6a1bde1e31e6ede8cf7c7d27ede9979b68b6f0481780",
+        "corrected_sha256": "01953f91a63bde46a38e8a762b5d5cf67335c8e868c0d518b518759515462ee5"
+      },
+      {
+        "filename": "2023_Spanish_Grand_Prix.parquet",
+        "rows": 1312,
+        "legacy_sha256": "4af44642c60134cf6c1410a67af349b011fe727a7c82cfaec60ad203700b2f5d",
+        "corrected_sha256": "913f33c2f42dfd7693bf79975205682c03df883da0b06a0aa589ba8c27e34c1e"
+      },
+      {
+        "filename": "2023_São_Paulo_Grand_Prix.parquet",
+        "rows": 1108,
+        "legacy_sha256": "73accc7cbc202bfb4e3e5364b92230f306303b08c0bbc3e7f948e8ca77d0e72e",
+        "corrected_sha256": "1ddb8853a048ed946cb468a723f43615ddd74556a2cf2095a2f3408a81af29e7"
+      },
+      {
+        "filename": "2023_United_States_Grand_Prix.parquet",
+        "rows": 1014,
+        "legacy_sha256": "381559cb8c46afa1cf2913d1e644b9242f7a5db8efeaea2fb67b9ce30f069633",
+        "corrected_sha256": "4d57e369f1f9b109d049269298a118378800ad93336b75651cc394e2a85cb13f"
+      },
+      {
+        "filename": "2024_Abu_Dhabi_Grand_Prix.parquet",
+        "rows": 1034,
+        "legacy_sha256": "64f4df3ba12d289915a08faf2467b778028fc065f691eaffd7c96aea8e5f87b4",
+        "corrected_sha256": "5773176f64874099cca012e2014d417bef6a2fb81a5c35e517d868a858ad9bac"
+      },
+      {
+        "filename": "2024_Australian_Grand_Prix.parquet",
+        "rows": 998,
+        "legacy_sha256": "3c231a76fbf6fc3c858046c1c44d3c46ff5616a09ec315286a509d1f19a9ac64",
+        "corrected_sha256": "fe0e2f2d2d699d3e3412f793babb020e39290ea9ee2bae6a6d47b51b6a24a874"
+      },
+      {
+        "filename": "2024_Austrian_Grand_Prix.parquet",
+        "rows": 1405,
+        "legacy_sha256": "a76b11cd45208201f1c8a2437fa18b3b34704182215f5e98bb4840adb43f9969",
+        "corrected_sha256": "df0cc77e1ad753b389f33165e190013207fb5350dedf5967030a4a2a5faa90ab"
+      },
+      {
+        "filename": "2024_Azerbaijan_Grand_Prix.parquet",
+        "rows": 973,
+        "legacy_sha256": "d172f61c9544eb8fcec598e5dde4bdddc9649bbe9a2eb34d32b33d011eda6876",
+        "corrected_sha256": "f80393760194a4ae6837e01a09e96a8f38c96237f047725496796bb4c3e60050"
+      },
+      {
+        "filename": "2024_Bahrain_Grand_Prix.parquet",
+        "rows": 1129,
+        "legacy_sha256": "35e084e62e20d7ee9c41c15e1c1f4a2375b47f392191c99795e8b982c31f4e11",
+        "corrected_sha256": "9a40531492a3b2eab88c1aa268e55665efb7c12e723f6c5a22d8a5bc0769123e"
+      },
+      {
+        "filename": "2024_Belgian_Grand_Prix.parquet",
+        "rows": 841,
+        "legacy_sha256": "53d69d877fefe09b4e646a1f32f3c6fe123b95f8aa94cde3f73562874e2270c0",
+        "corrected_sha256": "c0b5ae4eb6f7e65ea5120a0acfce7785b6005d381420baf19c91496ddfdf6cf0"
+      },
+      {
+        "filename": "2024_British_Grand_Prix.parquet",
+        "rows": 960,
+        "legacy_sha256": "44ca03d57df2d89b931994fab9e5bc8cd3cc14d5d7932b2832019f68b4c315d3",
+        "corrected_sha256": "c90a0630aa3f521604988514c40a8324e662f0f2b668a3d12a0693a121d3d530"
+      },
+      {
+        "filename": "2024_Canadian_Grand_Prix.parquet",
+        "rows": 1272,
+        "legacy_sha256": "2202816baf0261ea2834d62aaa3adbdd5e5799b1f1f99a4bf465a4b389188760",
+        "corrected_sha256": "83e478842587217dd0d645121695651d2faa5467a7678fd0816cecb1bf2dfdf8"
+      },
+      {
+        "filename": "2024_Chinese_Grand_Prix.parquet",
+        "rows": 1032,
+        "legacy_sha256": "e4723fbda94599228e15bf6c4eee3c5b9c7c0cb0beee86d215de88a6b1347d51",
+        "corrected_sha256": "6893e80d1880846f726b65bf753d8d7aa8f5209161570879ddb3c674c8d0d765"
+      },
+      {
+        "filename": "2024_Dutch_Grand_Prix.parquet",
+        "rows": 1426,
+        "legacy_sha256": "b50a25a65fb0d73a4b1eb7bdbebf66dceb439d1f337457e56700ae99077e7c22",
+        "corrected_sha256": "73e208254fe8d1032e06d3024f532f426b29aa3544eda97e7b2bdd3d2889b9df"
+      },
+      {
+        "filename": "2024_Emilia_Romagna_Grand_Prix.parquet",
+        "rows": 1238,
+        "legacy_sha256": "0f4293c03573ce0c776a3fd7094a7e7e083498c5ede3ed2aabe832611b08b97a",
+        "corrected_sha256": "2526e192481eae1bca8e98acbcf656687eeafdd0e29dfd00d219b87da0af7847"
+      },
+      {
+        "filename": "2024_Hungarian_Grand_Prix.parquet",
+        "rows": 1355,
+        "legacy_sha256": "fc54ad709d9ce53800ff06027e96eada20ce5ef27fab47ec42843970622f5bc5",
+        "corrected_sha256": "a0fcb846a603b0ac2c286439653b23f0a040afa0d6c3a19961eeee226e4390c6"
+      },
+      {
+        "filename": "2024_Italian_Grand_Prix.parquet",
+        "rows": 1008,
+        "legacy_sha256": "01f2803fadde64102bccf506252eddadb335c29737d5468547590d23654e82f6",
+        "corrected_sha256": "9f12011491ec97e0a557b57172ee0c08a03252555f6b3348bc2f840b8c9138c9"
+      },
+      {
+        "filename": "2024_Japanese_Grand_Prix.parquet",
+        "rows": 907,
+        "legacy_sha256": "56eef0369e2f698f94a1e664ca4ea82a9abe1b1bfb08ad81212d1da244d5d623",
+        "corrected_sha256": "dfc115feb98ebfcf8c219ff9fbf18eaa947e4dedba150cfa9af7bd4a74e1a52b"
+      },
+      {
+        "filename": "2024_Las_Vegas_Grand_Prix.parquet",
+        "rows": 938,
+        "legacy_sha256": "7de27d4475e7518444afa69c149412faa48460afb3ae8e21aa8819183b6bbb45",
+        "corrected_sha256": "eff0322f8541f0016ffdefbe3cdcc0720c5f08bb5a3902697b5c18c940b06df7"
+      },
+      {
+        "filename": "2024_Mexico_City_Grand_Prix.parquet",
+        "rows": 1215,
+        "legacy_sha256": "3a825c03813c6b834fa0e671f203fb307ff610200c883a2594e2c25b3e2ce928",
+        "corrected_sha256": "869a2b647b08b2d52fa53316cd7122a38a09e1bc5ade51bbb59bb547feba4490"
+      },
+      {
+        "filename": "2024_Miami_Grand_Prix.parquet",
+        "rows": 1111,
+        "legacy_sha256": "53225f80ec807b5892c44fa78e0742e0a7be6ba3d4f3fefa89cec00d8369905c",
+        "corrected_sha256": "ba431a7b4c31df948a43b7a9bdd7df87e4f61a89370dc06cd5a9e5572bce2c3b"
+      },
+      {
+        "filename": "2024_Monaco_Grand_Prix.parquet",
+        "rows": 1237,
+        "legacy_sha256": "bb39e5f5b05380021d6c06e0226aac01c277956dd10b34134e9c8cd33cd9d7c5",
+        "corrected_sha256": "7bbaeef9287d3f1352f3383aa82829fdc0e56a7c719b1ed29f5f7098ad7906ac"
+      },
+      {
+        "filename": "2024_Qatar_Grand_Prix.parquet",
+        "rows": 943,
+        "legacy_sha256": "9f3397fd1bef7c0bfd213fac917d984822992b32b3543ebcc865ff29083024a8",
+        "corrected_sha256": "718d0e33a7a9b2f81cca1a7211f6dd04bbd7aaab8a7a53ec7022fa6067551057"
+      },
+      {
+        "filename": "2024_Saudi_Arabian_Grand_Prix.parquet",
+        "rows": 901,
+        "legacy_sha256": "194068f252061be7a18e8abeb49aff295e8bd082961da92fcc225c9efce5ab70",
+        "corrected_sha256": "ee2018bbdf70cae9702acb182d8b0d5882be22d0f9b462515cf13580c4c13ae0"
+      },
+      {
+        "filename": "2024_Singapore_Grand_Prix.parquet",
+        "rows": 1177,
+        "legacy_sha256": "1a96502951a03671ebacbdb814780dce1da3a5223eced9824948192562a145c3",
+        "corrected_sha256": "e43d40747cfadf8c942cc14a336bebe87d2be0306c977c618274d217ac6e87e2"
+      },
+      {
+        "filename": "2024_Spanish_Grand_Prix.parquet",
+        "rows": 1310,
+        "legacy_sha256": "2f30f5ef4902f62315cfdca0f196558d19b72e2450627a7d53bad3ab2c775c81",
+        "corrected_sha256": "3b445492c108a55fe0ce2013d9210480229c51ab75921a1da639b16d8580d77b"
+      },
+      {
+        "filename": "2024_São_Paulo_Grand_Prix.parquet",
+        "rows": 1134,
+        "legacy_sha256": "ba3e6103a6f0d5682e66d431ed0662f924e962e25ae4b42f8b9305121249c709",
+        "corrected_sha256": "887ec6df1f76c6b3432e4a4cb9d26f15aff846bee9c362e423a26558cce815d3"
+      },
+      {
+        "filename": "2024_United_States_Grand_Prix.parquet",
+        "rows": 1059,
+        "legacy_sha256": "9ad6454efd802b6490ee15ffdc72996ce1e9c2b192da9b563efa1021f034fdda",
+        "corrected_sha256": "6240d040edaf85fada385daac754a3540416fd8bba2e94c56f9787c52ceb12d5"
+      }
+    ]
+  },
+  "runtime": {
+    "python": "3.13.3",
+    "packages": {
+      "fastf1": "3.8.3",
+      "pandas": "2.3.3",
+      "numpy": "2.5.1",
+      "scikit-learn": "1.9.0",
+      "xgboost": "3.3.0",
+      "joblib": "1.5.3",
+      "scipy": "1.18.0",
+      "pyarrow": "25.0.0",
+      "matplotlib": "3.11.1",
+      "seaborn": "0.13.2"
+    },
+    "thread_limits": {
+      "OMP_NUM_THREADS": 2,
+      "OPENBLAS_NUM_THREADS": 1,
+      "LOKY_MAX_CPU_COUNT": 4
+    }
+  },
+  "threshold": 0.5,
+  "historical_metrics_affected_by_future_information": [
+    {
+      "model": "hist_gradient_boosting",
+      "test_average_precision": 0.15180757439496367,
+      "test_roc_auc": 0.832444363341929,
+      "test_precision": 0.11440860215053764,
+      "test_recall": 0.7869822485207101,
+      "test_f1": 0.19977469019902366,
+      "test_accuracy": 0.7693473319623336
+    },
+    {
+      "model": "random_forest",
+      "test_average_precision": 0.14849848655536127,
+      "test_roc_auc": 0.8280360759943866,
+      "test_precision": 0.13337893296853626,
+      "test_recall": 0.5769230769230769,
+      "test_f1": 0.21666666666666667,
+      "test_accuracy": 0.8473860807446694
+    },
+    {
+      "model": "xgboost",
+      "test_average_precision": 0.13663890619492314,
+      "test_roc_auc": 0.8263342527167681,
+      "test_precision": 0.11162575266327003,
+      "test_recall": 0.7130177514792899,
+      "test_f1": 0.19303163796555867,
+      "test_accuracy": 0.7819028033336941
+    },
+    {
+      "model": "logistic_regression",
+      "test_average_precision": 0.07915792624331403,
+      "test_roc_auc": 0.6923688515817317,
+      "test_precision": 0.0571753986332574,
+      "test_recall": 0.742603550295858,
+      "test_f1": 0.10617597292724196,
+      "test_accuracy": 0.5425911895226756
+    }
+  ],
+  "legacy_rerun_affected_by_future_information": {
+    "split_info": {
+      "n_train": 37446,
+      "n_test": 9239,
+      "train_races": 37,
+      "test_races": 9,
+      "positive_rate_train": 0.03338140255300967,
+      "positive_rate_test": 0.0365840458924126
+    },
+    "test_leaderboard": [
+      {
+        "model": "hist_gradient_boosting",
+        "test_roc_auc": 0.832444363341929,
+        "test_average_precision": 0.15180757439496367,
+        "test_f1": 0.19977469019902366,
+        "test_precision": 0.11440860215053764,
+        "test_recall": 0.7869822485207101,
+        "test_accuracy": 0.7693473319623336
+      },
+      {
+        "model": "random_forest",
+        "test_roc_auc": 0.8280360759943866,
+        "test_average_precision": 0.14849848655536127,
+        "test_f1": 0.21666666666666667,
+        "test_precision": 0.13337893296853626,
+        "test_recall": 0.5769230769230769,
+        "test_accuracy": 0.8473860807446694
+      },
+      {
+        "model": "xgboost",
+        "test_roc_auc": 0.821449654283908,
+        "test_average_precision": 0.1442417046394641,
+        "test_f1": 0.1968954248366013,
+        "test_precision": 0.11421800947867299,
+        "test_recall": 0.7130177514792899,
+        "test_accuracy": 0.7872064076198723
+      },
+      {
+        "model": "logistic_regression",
+        "test_roc_auc": 0.6923688515817317,
+        "test_average_precision": 0.07915792624331403,
+        "test_f1": 0.10617597292724196,
+        "test_precision": 0.0571753986332574,
+        "test_recall": 0.742603550295858,
+        "test_accuracy": 0.5425911895226756
+      }
+    ],
+    "cv_leaderboard": [
+      {
+        "model": "random_forest",
+        "cv_splits": 5,
+        "cv_roc_auc_mean": 0.7597968445960778,
+        "cv_roc_auc_std": 0.042270540275975,
+        "cv_average_precision_mean": 0.10989715865561094,
+        "cv_average_precision_std": 0.019099633961725242,
+        "cv_f1_mean": 0.17804113141436423,
+        "cv_f1_std": 0.0302018096652185,
+        "cv_precision_mean": 0.12000809171465746,
+        "cv_precision_std": 0.026466569250438166,
+        "cv_recall_mean": 0.3658999527193701,
+        "cv_recall_std": 0.06847467054007413,
+        "cv_accuracy_mean": 0.8866531648689815,
+        "cv_accuracy_std": 0.02128027095772982
+      },
+      {
+        "model": "hist_gradient_boosting",
+        "cv_splits": 5,
+        "cv_roc_auc_mean": 0.7590237047803102,
+        "cv_roc_auc_std": 0.05093630520178023,
+        "cv_average_precision_mean": 0.12966995830256348,
+        "cv_average_precision_std": 0.03368937376518598,
+        "cv_f1_mean": 0.16552825061534832,
+        "cv_f1_std": 0.029675001307513573,
+        "cv_precision_mean": 0.09816513519362233,
+        "cv_precision_std": 0.019798579697511146,
+        "cv_recall_mean": 0.5449231693958352,
+        "cv_recall_std": 0.07446454551019767,
+        "cv_accuracy_mean": 0.8143611245143978,
+        "cv_accuracy_std": 0.035075380911169594
+      },
+      {
+        "model": "xgboost",
+        "cv_splits": 5,
+        "cv_roc_auc_mean": 0.7569983913182009,
+        "cv_roc_auc_std": 0.050312442957234416,
+        "cv_average_precision_mean": 0.12531381542730188,
+        "cv_average_precision_std": 0.02242704793533115,
+        "cv_f1_mean": 0.16783539451355992,
+        "cv_f1_std": 0.018427220510850113,
+        "cv_precision_mean": 0.1017868714632175,
+        "cv_precision_std": 0.013175601149156528,
+        "cv_recall_mean": 0.4977111728527741,
+        "cv_recall_std": 0.0859154746838423,
+        "cv_accuracy_mean": 0.8360113685344525,
+        "cv_accuracy_std": 0.02996320410261458
+      },
+      {
+        "model": "logistic_regression",
+        "cv_splits": 5,
+        "cv_roc_auc_mean": 0.698523425161701,
+        "cv_roc_auc_std": 0.03005667402909097,
+        "cv_average_precision_mean": 0.10866153119498434,
+        "cv_average_precision_std": 0.025460238397825748,
+        "cv_f1_mean": 0.11769167270053,
+        "cv_f1_std": 0.034532422645844656,
+        "cv_precision_mean": 0.06645888590006342,
+        "cv_precision_std": 0.021983466488935125,
+        "cv_recall_mean": 0.6002758426938188,
+        "cv_recall_std": 0.11459831794168315,
+        "cv_accuracy_mean": 0.6705153220154634,
+        "cv_accuracy_std": 0.1377397716438827
+      }
+    ]
+  },
+  "corrected_all_eligible_laps": {
+    "split_info": {
+      "n_train": 37480,
+      "n_test": 9239,
+      "train_races": 37,
+      "test_races": 9,
+      "test_race_ids": [
+        "2023_Bahrain_Grand_Prix",
+        "2023_United_States_Grand_Prix",
+        "2024_Australian_Grand_Prix",
+        "2024_Bahrain_Grand_Prix",
+        "2024_Canadian_Grand_Prix",
+        "2024_Emilia_Romagna_Grand_Prix",
+        "2024_Italian_Grand_Prix",
+        "2024_Spanish_Grand_Prix",
+        "2024_United_States_Grand_Prix"
+      ],
+      "train_positives": 1250,
+      "test_positives": 338,
+      "positive_rate_train": 0.03335112059765208,
+      "positive_rate_test": 0.0365840458924126
+    },
+    "best_model_by_cv_average_precision": "hist_gradient_boosting",
+    "cv_leaderboard": [
+      {
+        "model": "hist_gradient_boosting",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.11115815198999435,
+        "cv_average_precision_std": 0.018341601840382367,
+        "cv_roc_auc_mean": 0.7142287904922944,
+        "cv_roc_auc_std": 0.07387895197308046,
+        "cv_f1_mean": 0.1561298539334936,
+        "cv_f1_std": 0.022532768989439837,
+        "cv_precision_mean": 0.09411010498501408,
+        "cv_precision_std": 0.011982857597099068,
+        "cv_recall_mean": 0.4789224795885225,
+        "cv_recall_std": 0.14425871092929662,
+        "cv_accuracy_mean": 0.8315497101738124,
+        "cv_accuracy_std": 0.030392472531318156
+      },
+      {
+        "model": "random_forest",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.10924560178511367,
+        "cv_average_precision_std": 0.010820171542009652,
+        "cv_roc_auc_mean": 0.7477793298675066,
+        "cv_roc_auc_std": 0.04023064541398922,
+        "cv_f1_mean": 0.1770127122369703,
+        "cv_f1_std": 0.005315531237418277,
+        "cv_precision_mean": 0.12082133634069565,
+        "cv_precision_std": 0.005326381717636751,
+        "cv_recall_mean": 0.3435787778423348,
+        "cv_recall_std": 0.0675018549566353,
+        "cv_accuracy_mean": 0.8937451166900177,
+        "cv_accuracy_std": 0.020369776776357724
+      },
+      {
+        "model": "xgboost",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.10679710488344521,
+        "cv_average_precision_std": 0.017567118625480965,
+        "cv_roc_auc_mean": 0.7202888855599169,
+        "cv_roc_auc_std": 0.05843680020473933,
+        "cv_f1_mean": 0.1599057448099626,
+        "cv_f1_std": 0.02065548035244805,
+        "cv_precision_mean": 0.0977798228771648,
+        "cv_precision_std": 0.012678251318561953,
+        "cv_recall_mean": 0.45053137142792854,
+        "cv_recall_std": 0.09852290747286599,
+        "cv_accuracy_mean": 0.8438137459484064,
+        "cv_accuracy_std": 0.019332325813109504
+      },
+      {
+        "model": "logistic_regression",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.08013387307958017,
+        "cv_average_precision_std": 0.021120833451709613,
+        "cv_roc_auc_mean": 0.6902210556480526,
+        "cv_roc_auc_std": 0.04640174997025411,
+        "cv_f1_mean": 0.1099073205533981,
+        "cv_f1_std": 0.02203415872733257,
+        "cv_precision_mean": 0.061753070202726,
+        "cv_precision_std": 0.014898729793466686,
+        "cv_recall_mean": 0.5749448595106306,
+        "cv_recall_std": 0.15551405448613131,
+        "cv_accuracy_mean": 0.6728563544834284,
+        "cv_accuracy_std": 0.11730827925802974
+      }
+    ],
+    "test_leaderboard": [
+      {
+        "model": "hist_gradient_boosting",
+        "test_average_precision": 0.1353289729088704,
+        "test_roc_auc": 0.8145373267680183,
+        "test_precision": 0.10365853658536585,
+        "test_recall": 0.7041420118343196,
+        "test_f1": 0.18071374335611237,
+        "test_accuracy": 0.7664249377638273
+      },
+      {
+        "model": "xgboost",
+        "test_average_precision": 0.13462850268438492,
+        "test_roc_auc": 0.7969513763828145,
+        "test_precision": 0.10571840461316674,
+        "test_recall": 0.650887573964497,
+        "test_f1": 0.1818933443571724,
+        "test_accuracy": 0.7857993289317026
+      },
+      {
+        "model": "random_forest",
+        "test_average_precision": 0.12550432471364414,
+        "test_roc_auc": 0.7944406884672888,
+        "test_precision": 0.132569558101473,
+        "test_recall": 0.47928994082840237,
+        "test_f1": 0.2076923076923077,
+        "test_accuracy": 0.8662192878017101
+      },
+      {
+        "model": "logistic_regression",
+        "test_average_precision": 0.06762565803218082,
+        "test_roc_auc": 0.6950834591419487,
+        "test_precision": 0.0633764832793959,
+        "test_recall": 0.6952662721893491,
+        "test_f1": 0.11616411270390509,
+        "test_accuracy": 0.6129451239311614
+      }
+    ],
+    "features": {
+      "categorical": [
+        "Compound",
+        "Track",
+        "FreshTyre",
+        "Rainfall"
+      ],
+      "numeric": [
+        "LapNumber",
+        "TyreLife",
+        "Stint",
+        "Position",
+        "GapToLeader",
+        "LapTimeSeconds",
+        "PaceDelta",
+        "TrackTemp",
+        "AirTemp",
+        "Humidity",
+        "SoftFlag",
+        "MediumFlag",
+        "HardFlag",
+        "InterFlag",
+        "WetFlag"
+      ]
+    }
+  },
+  "corrected_matched_cohort": {
+    "split_info": {
+      "n_train": 37446,
+      "n_test": 9239,
+      "train_races": 37,
+      "test_races": 9,
+      "test_race_ids": [
+        "2023_Bahrain_Grand_Prix",
+        "2023_United_States_Grand_Prix",
+        "2024_Australian_Grand_Prix",
+        "2024_Bahrain_Grand_Prix",
+        "2024_Canadian_Grand_Prix",
+        "2024_Emilia_Romagna_Grand_Prix",
+        "2024_Italian_Grand_Prix",
+        "2024_Spanish_Grand_Prix",
+        "2024_United_States_Grand_Prix"
+      ],
+      "train_positives": 1250,
+      "test_positives": 338,
+      "positive_rate_train": 0.03338140255300967,
+      "positive_rate_test": 0.0365840458924126
+    },
+    "best_model_by_cv_average_precision": "xgboost",
+    "cv_leaderboard": [
+      {
+        "model": "xgboost",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.11138612882938503,
+        "cv_average_precision_std": 0.009681058002152692,
+        "cv_roc_auc_mean": 0.7109005597249581,
+        "cv_roc_auc_std": 0.06687550723398697,
+        "cv_f1_mean": 0.15198475924527308,
+        "cv_f1_std": 0.019351597675773186,
+        "cv_precision_mean": 0.09180930671711535,
+        "cv_precision_std": 0.012024370277179822,
+        "cv_recall_mean": 0.45080491792536703,
+        "cv_recall_std": 0.08076503854300723,
+        "cv_accuracy_mean": 0.8341944794846361,
+        "cv_accuracy_std": 0.021211851906630667
+      },
+      {
+        "model": "hist_gradient_boosting",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.10819812647346898,
+        "cv_average_precision_std": 0.014778165175637759,
+        "cv_roc_auc_mean": 0.7324082749019027,
+        "cv_roc_auc_std": 0.05425302997726966,
+        "cv_f1_mean": 0.15013712517455985,
+        "cv_f1_std": 0.018566466249489186,
+        "cv_precision_mean": 0.08785777664138014,
+        "cv_precision_std": 0.011223082029762913,
+        "cv_recall_mean": 0.5296068433380121,
+        "cv_recall_std": 0.09855327113929606,
+        "cv_accuracy_mean": 0.8014295418303263,
+        "cv_accuracy_std": 0.0339618589425173
+      },
+      {
+        "model": "random_forest",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.10530489151579545,
+        "cv_average_precision_std": 0.013230171017984849,
+        "cv_roc_auc_mean": 0.7437865008543394,
+        "cv_roc_auc_std": 0.04066500688469112,
+        "cv_f1_mean": 0.17287969519460783,
+        "cv_f1_std": 0.023111680187390148,
+        "cv_precision_mean": 0.11876359352174706,
+        "cv_precision_std": 0.020279005380027724,
+        "cv_recall_mean": 0.33475611404984085,
+        "cv_recall_std": 0.07495074860404699,
+        "cv_accuracy_mean": 0.8944362927999379,
+        "cv_accuracy_std": 0.01803147283618291
+      },
+      {
+        "model": "logistic_regression",
+        "cv_splits": 5,
+        "cv_average_precision_mean": 0.08933137269285989,
+        "cv_average_precision_std": 0.019602872348209965,
+        "cv_roc_auc_mean": 0.6743377955917248,
+        "cv_roc_auc_std": 0.03804211042325232,
+        "cv_f1_mean": 0.10893674782984701,
+        "cv_f1_std": 0.02708635128271433,
+        "cv_precision_mean": 0.06113838876927803,
+        "cv_precision_std": 0.016650359992696182,
+        "cv_recall_mean": 0.529785108811496,
+        "cv_recall_std": 0.053663914481118374,
+        "cv_accuracy_mean": 0.6987520990573552,
+        "cv_accuracy_std": 0.06166943877308911
+      }
+    ],
+    "test_leaderboard": [
+      {
+        "model": "hist_gradient_boosting",
+        "test_average_precision": 0.14114894127611144,
+        "test_roc_auc": 0.8134352964795525,
+        "test_precision": 0.10582481102712317,
+        "test_recall": 0.7041420118343196,
+        "test_f1": 0.18399690761499807,
+        "test_accuracy": 0.7715120684056717
+      },
+      {
+        "model": "xgboost",
+        "test_average_precision": 0.13649004066773507,
+        "test_roc_auc": 0.7918754890249018,
+        "test_precision": 0.10143584993052339,
+        "test_recall": 0.6479289940828402,
+        "test_f1": 0.17541049259110933,
+        "test_accuracy": 0.7771403831583504
+      },
+      {
+        "model": "random_forest",
+        "test_average_precision": 0.12956808857625518,
+        "test_roc_auc": 0.7959337724835119,
+        "test_precision": 0.1354679802955665,
+        "test_recall": 0.4881656804733728,
+        "test_f1": 0.2120822622107969,
+        "test_accuracy": 0.8673016560233792
+      },
+      {
+        "model": "logistic_regression",
+        "test_average_precision": 0.06751020262856644,
+        "test_roc_auc": 0.6951589110724212,
+        "test_precision": 0.06354786371011358,
+        "test_recall": 0.6952662721893491,
+        "test_f1": 0.11645193260654113,
+        "test_accuracy": 0.6140274921528304
+      }
+    ],
+    "features": {
+      "categorical": [
+        "Compound",
+        "Track",
+        "FreshTyre",
+        "Rainfall"
+      ],
+      "numeric": [
+        "LapNumber",
+        "TyreLife",
+        "Stint",
+        "Position",
+        "GapToLeader",
+        "LapTimeSeconds",
+        "PaceDelta",
+        "TrackTemp",
+        "AirTemp",
+        "Humidity",
+        "SoftFlag",
+        "MediumFlag",
+        "HardFlag",
+        "InterFlag",
+        "WetFlag"
+      ]
+    }
+  }
+}

@@ -37,13 +37,12 @@ def evaluate_on_test(
     pred = (proba >= 0.5).astype(int)
     return {
         "model": name,
-        "test_roc_auc": float(roc_auc_score(y_test, proba)) if y_test.nunique() > 1 else float("nan"),
         "test_average_precision": float(average_precision_score(y_test, proba))
-        if y_test.nunique() > 1
-        else float("nan"),
-        "test_f1": float(f1_score(y_test, pred, zero_division=0)),
+        if y_test.nunique() > 1 else float("nan"),
+        "test_roc_auc": float(roc_auc_score(y_test, proba)) if y_test.nunique() > 1 else float("nan"),
         "test_precision": float(precision_score(y_test, pred, zero_division=0)),
         "test_recall": float(recall_score(y_test, pred, zero_division=0)),
+        "test_f1": float(f1_score(y_test, pred, zero_division=0)),
         "test_accuracy": float(accuracy_score(y_test, pred)),
     }
 
@@ -119,9 +118,9 @@ def plot_comparison(
     fig.savefig(out / "roc_curves.png", dpi=150)
     plt.close(fig)
 
-    # Confusion matrix for best test ROC-AUC model
-    if not test_results.empty and y_test.nunique() > 1:
-        best = test_results.iloc[0]["model"]
+    # Confusion matrix for the model selected by training-race CV
+    if not cv_results.empty and y_test.nunique() > 1:
+        best = cv_results.iloc[0]["model"]
         pipe = fitted_models[best]
         pred = (_predict_proba(pipe, X_test) >= 0.5).astype(int)
         pretty_name = str(best).replace("_", " ").title()
@@ -175,7 +174,7 @@ def save_report(
         figures_dir,
     )
 
-    best_name = str(test_results.iloc[0]["model"])
+    best_name = str(cv_results.iloc[0]["model"])
     best_pipe = experiment["fitted_models"][best_name]
     joblib.dump(best_pipe, models_dir / "best_model.joblib")
     for name, pipe in experiment["fitted_models"].items():
@@ -189,7 +188,7 @@ def save_report(
 
     summary = {
         "split_info": experiment["split_info"],
-        "best_model_by_test_roc_auc": best_name,
+        "best_model_by_cv_average_precision": best_name,
         "cv_leaderboard": cv_results.to_dict(orient="records"),
         "test_leaderboard": test_results.to_dict(orient="records"),
         "features": experiment["feature_lists"],
@@ -239,7 +238,7 @@ def _markdown_report(
         f"- Positive rate train: {split['positive_rate_train']:.3%}",
         f"- Positive rate test: {split['positive_rate_test']:.3%}",
         "",
-        f"**Best model (test ROC-AUC):** `{summary['best_model_by_test_roc_auc']}`",
+        f"**Selected model (CV average precision):** `{summary['best_model_by_cv_average_precision']}`",
         "",
         "## Cross-validation leaderboard",
         "",

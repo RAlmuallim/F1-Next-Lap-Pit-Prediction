@@ -1,270 +1,85 @@
 # F1 Next-Lap Pit Prediction Using Machine Learning Models
 
-**Supervised machine learning pipeline that predicts whether a Formula 1 car will pit on the following lap**, using official timing and weather data from [FastF1](https://docs.fastf1.dev/).
+Given the information available when a Formula 1 driver finishes lap *n*, this project estimates the probability they will enter the pits on lap *n+1*. It uses FastF1 race data and compares logistic regression, random forest, histogram gradient boosting, and XGBoost.
 
-Built as an end-to-end ML project: data ingestion → feature engineering → leakage-aware validation → multi-model comparison → reproducible reports and artifacts.
+## How the validation changed
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3%2B-F7931E.svg)](https://scikit-learn.org/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-supported-brightgreen.svg)](https://xgboost.readthedocs.io/)
-[![FastF1](https://img.shields.io/badge/Data-FastF1-E10600.svg)](https://docs.fastf1.dev/)
+The original pipeline held out entire grands prix and used `GroupKFold` by race on the training set. That kept laps from the same event out of both sides of a split. It still built features from completed races before splitting them, so an early lap could carry information from later in the same race, even in the holdout.
 
-## Model candidates in this project
-
-The workflow is designed to compare multiple modeling families instead of assuming one winner:
-
-- `logistic_regression` (interpretable linear baseline)
-- `random_forest` (non-linear bagging baseline)
-- `hist_gradient_boosting` (strong tree-boosting baseline)
-- `xgboost` (high-capacity boosting model)
-- optional `svm` for smaller experiments
-
-Selection is based on **group-aware CV** and **held-out race performance** (especially ROC-AUC / average precision), not just raw accuracy.
-
----
-
-## Why this problem
-
-Pit timing is one of the highest-leverage decisions in Formula 1. The task is framed as a **binary classification** problem at lap granularity:
-
-> Given everything observable at the end of lap *n*, will this car pit on lap *n+1*?
-
-That framing mirrors a real-time strategy alert: the model must decide **before** the pit entry, not after.
-
-In practice, prediction errors have different race-strategy costs:
-
-- **False negative (missed pit call):** you stay out too long, lose pace on worn tyres, risk undercut exposure, and can miss Safety Car/VSC pit windows.
-- **False positive (unnecessary pit call):** you pit too early, add avoidable pit-lane time loss, and may compromise stint length or tyre allocation.
-
-Because these costs are asymmetric by race context, this project emphasizes probability ranking and threshold tuning so strategy teams can adjust precision/recall tradeoffs per scenario.
-
-**Challenges addressed in this repo:**
-
-| Challenge | Approach |
-| --- | --- |
-| Severe class imbalance (~3–4% positive) | Class weights / `scale_pos_weight`; prioritize ROC-AUC & PR-AUC over accuracy |
-| Temporal / race leakage | Labels use *next* lap only; current pit-in/out laps dropped |
-| Train–test leakage across related laps | Hold out **entire races**; `GroupKFold` by `RaceId` |
-| Heterogeneous inputs | Typed sklearn `Pipeline` with imputation, scaling, and one-hot encoding |
-
----
-
-## Results (2023–2024 race data)
-
-Evaluated on **~46k engineered laps** across two seasons, with **9 races held out** for testing (~9.2k laps, ~3.7% pit-next rate).
-
-### Held-out test set (unseen races)
-
-| Model | ROC-AUC | Avg. Precision | Recall | Precision | F1 |
-| --- | --- | --- | --- | --- | --- |
-| **HistGradientBoosting** | **0.832** | **0.152** | **0.787** | 0.114 | 0.200 |
-| Random Forest | 0.828 | 0.149 | 0.577 | 0.133 | 0.217 |
-| XGBoost | 0.826 | 0.137 | 0.713 | 0.112 | 0.193 |
-| Logistic Regression | 0.692 | 0.079 | 0.743 | 0.057 | 0.106 |
-
-### Cross-validation (GroupKFold on training races)
-
-Tree ensembles cluster around **~0.76 CV ROC-AUC**; logistic regression trails at ~0.70 — confirming non-linear feature interactions matter for this task.
-
-**Interpretation:** At the default 0.5 threshold the best model is **high-recall** (catches ~79% of true pit laps) with low precision, which is expected under heavy imbalance and class weighting. Ranking quality (ROC-AUC **0.83** on unseen races) is the primary success metric; threshold tuning can trade precision vs recall for a specific product use case.
-
-Running the pipeline regenerates leaderboards, ROC curves, confusion matrices, and a markdown report under `outputs/`.
-
-### Model visualizations
-
-Cross-validation ROC-AUC comparison:
-
-![Cross-validation ROC-AUC comparison](outputs/figures/cv_roc_auc.png)
-
-ROC curves on held-out races:
-
-![ROC curves on held-out races](outputs/figures/roc_curves.png)
-
-Confusion matrix for the best model:
-
-![Confusion matrix for best model](outputs/figures/confusion_matrix_best.png)
-
----
-
-## Pipeline overview
-
-```text
-FastF1 Race Sessions          Feature Store              Model Zoo + Validation
-─────────────────────         ─────────────              ──────────────────────
-2023–2024 Race laps    →      PitNextLap labels    →     Logistic Regression
-+ weather join                Track / tyre / pace         Random Forest
-+ disk cache                  Weather / position          HistGradientBoosting
-                              Race-progress signals       XGBoost (optional SVM)
-                                     │
-                                     ▼
-                          Group train/test split
-                          GroupKFold CV (k=5)
-                                     │
-                                     ▼
-                          outputs/reports + figures
-                          outputs/models/*.joblib
-```
-
-1. **Collect** — download Race sessions via FastF1 (cached under `data/cache/`)
-2. **Engineer** — build supervised rows with `PitNextLap` target and race-aware features
-3. **Split** — hold out whole grands prix so the model never sees laps from test events during training
-4. **Compare** — fit multiple classifiers inside preprocessing pipelines; score with Group K-Fold CV
-5. **Report** — persist CSV leaderboards, plots, classification report, and the best `joblib` pipeline
-
----
-
-## Feature engineering
-
-| Category | Features | Role |
+| Input | Original calculation | Correction |
 | --- | --- | --- |
-| **Circuit** | `Track` | Circuit-specific strategy norms |
-| **Tyres** | `Compound`, `TyreLife`, `FreshTyre`, compound flags | Degradation & compound choice |
-| **Race state** | `LapNumber`, `RaceProgress`, `Stint`, `Position`, `GapToLeader` | When teams typically stop |
-| **Pace** | `LapTimeSeconds`, `PaceDelta` (vs stint median) | On-track performance / wear proxy |
-| **Weather** | `TrackTemp`, `AirTemp`, `Humidity`, `Rainfall` | Wet/dry compound switches |
+| Pace | `PaceDelta` used the driver's median over the entire stint. | Subtract the expanding median through the current lap, grouped by race, driver, and stint and ordered by lap. The median resets at each stint. |
+| Race distance | `RaceProgress` divided the lap number by the completed race's maximum lap. | Remove `RaceProgress` and keep the current `LapNumber`. |
+| Weather | The nearest weather observation could come from after the lap ended. | Join the last reading at or before lap end. Missing readings stay missing. |
+| Tyres | FastF1 could apply a later tyre correction to the start of a stint. | Count observed pit exits and join the timestamped tyre updates available for that stint by lap end. |
+| XGBoost class weight | The negative-to-positive ratio included validation and holdout labels. | Compute the ratio from each fold's training labels, and recompute it from all training races for the final fit. |
 
-**Target definition:** `PitNextLap = 1` iff the same driver records a pit entry on lap *n+1*. Final laps (no observable next lap) and current pit-in / pit-out laps are excluded to avoid trivial leakage.
+The other inputs are track, lap time, compound and tyre age, position, a position-based gap proxy, and weather. Each fold fits its own preprocessing on the training races. The next lap's pit-entry flag supplies the label separately. The supervised table excludes each driver's final lap and rows where the driver is already on a pit-in or pit-out lap.
 
----
+## Verified results on 2023–24 races
 
-## Models & ML practice
+The corrected and legacy runs used the same **46 races**, **46,685 labeled laps**, nine held-out races, labels, and model hyperparameters. The 37 training races contained 37,446 laps with 1,250 positives (**3.34%**). The held-out races contained 9,239 laps with 338 positives (**3.66%**).
 
-| Model | Notes |
-| --- | --- |
-| Logistic Regression | Linear baseline with `class_weight="balanced"` |
-| Random Forest | Non-linear bagging; `balanced_subsample` |
-| HistGradientBoosting | Strong default booster on tabular data |
-| XGBoost | Gradient boosting with `scale_pos_weight` for imbalance |
-| RBF SVM | Optional (`config.yaml`) — slower on full seasons |
+The table shows **matched legacy rerun → corrected**. Precision and recall use the same fixed threshold of 0.5.
 
-**Validation stack**
+| Model | Average precision | ROC-AUC | Precision @ 0.5 | Recall @ 0.5 |
+| --- | ---: | ---: | ---: | ---: |
+| HistGradientBoosting | 0.1518 → 0.1411 | 0.8324 → 0.8134 | 0.1144 → 0.1058 | 0.7870 → 0.7041 |
+| XGBoost | 0.1442 → 0.1365 | 0.8214 → 0.7919 | 0.1142 → 0.1014 | 0.7130 → 0.6479 |
+| Random Forest | 0.1485 → 0.1296 | 0.8280 → 0.7959 | 0.1334 → 0.1355 | 0.5769 → 0.4882 |
+| Logistic Regression | 0.0792 → 0.0675 | 0.6924 → 0.6952 | 0.0572 → 0.0635 | 0.7426 → 0.6953 |
 
-- Race-grouped holdout test set (`test_size` of unique `RaceId`s)
-- `GroupKFold` cross-validation on training races
-- Shared `ColumnTransformer` + `Pipeline` (impute → encode/scale → estimate)
-- Metrics: ROC-AUC, average precision, F1, precision, recall, accuracy
+Average precision fell for all four models after removing the retrospective signals. The corrected scores better reflect the inputs available at lap end. HistGradientBoosting led the holdout on average precision (**0.1411**). XGBoost led five-fold training-race cross-validation on mean average precision (**0.1114**) and was selected for the saved model and confusion matrix.
 
-Configuration lives in [`config.yaml`](config.yaml) (seasons, features, CV folds, enabled models).
+The saved run behind the historical README put XGBoost at **0.1366 average precision** and **0.8263 ROC-AUC**. The matched legacy rerun used the same environment as the corrected benchmark and produced the values shown above. Both legacy runs used future information. The corrected tyre join also made 34 additional negative training laps from the 2023 Canadian Grand Prix eligible. The matched comparison uses the exact original cohort, and the default pipeline includes the additional laps.
 
----
+The [benchmark manifest](benchmarks/2023-2024.json) records the exact nine held-out race IDs, the raw snapshot hashes, the cohort and label checks, software versions, and results for each run. FastF1 reconstructs some historical timing and position from later packets. This evaluation used historical lap timestamps. Live feed arrival times and latency remain unverified.
 
-## Tech stack
+## Run the pipeline
 
-- **Python 3.10+**
-- **FastF1** — official F1 timing / weather API
-- **pandas / NumPy / PyArrow** — tabular processing & parquet I/O
-- **scikit-learn** — preprocessing, CV, classical models
-- **XGBoost** — gradient boosting
-- **matplotlib / seaborn** — evaluation plots
-- **PyYAML / joblib** — config & model persistence
-
----
-
-## Quick start
+Install the package in a Python 3.10+ environment from the repository root. The benchmark manifest records the versions used for the published results.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/f1-pit-prediction.git
-cd f1-pit-prediction
-
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# macOS / Linux
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+# macOS or Linux
 # source .venv/bin/activate
-
-pip install -e .
+python -m pip install -e .
 ```
 
-### Demo mode (no download)
-
-Synthetic data with a realistic pit hazard — useful for verifying the stack:
+Reproduce the published comparison with the supplied `config.yaml`. With an empty cache, run the first command. With the FastF1 sessions already cached, use the second.
 
 ```bash
+python scripts/run_pipeline.py --benchmark-manifest benchmarks/2023-2024.json
+python scripts/run_pipeline.py --offline --benchmark-manifest benchmarks/2023-2024.json
+```
+
+The run rebuilds lap features from FastF1 and checks the benchmark's lap keys, labels, and held-out races. The default command `python scripts/run_pipeline.py` trains on all eligible laps for the configured seasons. After a corrected benchmark run, reuse its engineered data with `--skip-collect --benchmark-manifest benchmarks/2023-2024.json`.
+
+Run the regression tests and synthetic demo with the following commands. The demo writes to the configured paths, so use `--config` with separate output and processed-data paths to keep the race artifacts.
+
+```bash
+python -m unittest discover -s tests -v
 python scripts/run_pipeline.py --demo
 ```
 
-### Real F1 data
-
-Edit seasons in `config.yaml` (default: **2023, 2024**), then:
-
-```bash
-python scripts/run_pipeline.py
-```
-
-Limit to specific events:
-
-```bash
-python scripts/run_pipeline.py --events "Bahrain Grand Prix" "Monaco Grand Prix" "British Grand Prix"
-```
-
-Reuse an existing feature table:
-
-```bash
-python scripts/run_pipeline.py --skip-collect
-```
-
-FastF1 responses are cached in `data/cache/` so subsequent runs do not re-download the same sessions.
-
----
-
-## Project structure
-
-```text
-f1-pit-prediction/
-├── config.yaml                 # Seasons, features, CV, model toggles
-├── pyproject.toml              # Installable package
-├── requirements.txt
-├── scripts/
-│   └── run_pipeline.py         # CLI entry (also: f1-pit-predict)
-├── src/f1_pit_prediction/
-│   ├── data/
-│   │   ├── collect.py          # FastF1 ingestion + weather join
-│   │   ├── features.py         # Labeling & feature engineering
-│   │   └── demo.py             # Synthetic fallback dataset
-│   ├── models/
-│   │   ├── train.py            # Model zoo, GroupKFold, fit
-│   │   └── evaluate.py         # Metrics, plots, report I/O
-│   ├── pipeline.py             # Orchestration
-│   └── cli.py
-├── data/                       # cache / raw / processed (gitignored)
-└── outputs/                    # reports, figures, models (gitignored)
-```
-
----
+The seven tests passed. They cover feature stability when future laps or readings change, stint resets, separation of labels and features, disjoint races, fold-local preprocessing and class weighting, and the CLI. The demo ran separately. The real command rebuilt 51,023 raw laps from 46 cached sessions, and reusing the corrected feature table produced the same matched metrics.
 
 ## Outputs
 
-| Artifact | Description |
-| --- | --- |
-| `data/processed/pit_features.parquet` | Engineered training table |
-| `outputs/reports/cv_results.csv` | Cross-validation leaderboard |
-| `outputs/reports/test_results.csv` | Held-out race metrics |
-| `outputs/reports/report.md` | Narrative summary + classification report |
-| `outputs/figures/*.png` | CV comparison, ROC curves, confusion matrix |
-| `outputs/models/best_model.joblib` | Full sklearn pipeline (preprocess + estimator) |
+FastF1 caches sessions in `data/cache/`. The collector writes corrected race-level data under `data/raw/point_in_time/`, and the engineered table is saved as `data/processed/pit_features_point_in_time.parquet`. Each run writes leaderboards and a report to `outputs/reports/` and saves the selected preprocessing and classifier together as `outputs/models/best_model.joblib`.
 
----
+### Benchmark figures
 
-## Design decisions worth calling out
+![Cross-validation ROC-AUC](outputs/figures/cv_roc_auc.png)
 
-1. **Predict the next lap, not the current one** — avoids using information that only exists after the pit has started.
-2. **Group by race, not by row** — random lap-level splits would leak strategy patterns within the same grand prix.
-3. **Accuracy is a trap here** — a naive “never pit” classifier is ~96% accurate; ROC-AUC and average precision are reported first.
-4. **Pipelines over ad-hoc transforms** — the same preprocessing fitted in CV folds is what gets serialized for inference.
-5. **Config-driven experimentation** — seasons, feature lists, and model enable flags change without editing training code.
+![ROC curves on held-out races](outputs/figures/roc_curves.png)
 
----
+![Held-out test metrics](outputs/figures/test_metrics_heatmap.png)
 
-## Possible extensions
-
-- Real interval gaps (vs position-based proxies) and Safety Car / VSC flags as features
-- Decision-threshold tuning for precision–recall tradeoffs
-- Hyperparameter search (Optuna / RandomizedSearchCV) under `GroupKFold`
-- SHAP explanations for strategy interpretability
-- Live / replay inference CLI over a loaded session
-
----
+![Confusion matrix for the XGBoost model selected by cross-validation](outputs/figures/confusion_matrix_best.png)
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT License](LICENSE).

@@ -20,47 +20,73 @@ def _timedelta_to_seconds(series: pd.Series) -> pd.Series:
     )
 
 
+def _asof_at_lap_end(
+    laps: pd.DataFrame, observations: pd.DataFrame, *, by: list[str] | None = None
+) -> pd.DataFrame:
+    """Look up timestamped observations while preserving lap row order."""
+    keys = ["Time", *(by or [])]
+    lap_times = laps[keys].reset_index(drop=True).rename_axis("LapRow").reset_index()
+    latest = pd.merge_asof(
+        lap_times.dropna(subset=keys).sort_values("Time", kind="stable"),
+        observations.dropna(subset=keys).sort_values("Time", kind="stable"),
+        on="Time",
+        by=by,
+        direction="backward",
+    )
+    return latest.set_index("LapRow").reindex(range(len(laps)))
+
+
 def _weather_at_laps(laps: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
-    """Attach nearest weather reading to each lap by session time."""
+    """Attach the last weather reading at or before each lap's end."""
+    columns = ["TrackTemp", "AirTemp", "Humidity", "Rainfall"]
+    out = laps.copy()
     if weather is None or weather.empty:
-        out = laps.copy()
-        out["TrackTemp"] = pd.NA
-        out["AirTemp"] = pd.NA
-        out["Humidity"] = pd.NA
-        out["Rainfall"] = False
+        for name in columns:
+            out[name] = pd.NA
         return out
 
-    weather = weather.copy()
-    weather["WeatherTimeSeconds"] = _timedelta_to_seconds(weather["Time"]).astype(float)
-    laps = laps.copy()
-    laps["LapEndSeconds"] = _timedelta_to_seconds(laps["Time"]).astype(float)
+    latest = _asof_at_lap_end(laps, weather[["Time", *columns]])
+    for name in columns:
+        out[name] = latest[name].to_numpy()
+    return out
 
-    weather_sorted = weather.sort_values("WeatherTimeSeconds")
-    laps_sorted = laps.sort_values("LapEndSeconds")
 
-    merged = pd.merge_asof(
-        laps_sorted,
-        weather_sorted[
-            ["WeatherTimeSeconds", "TrackTemp", "AirTemp", "Humidity", "Rainfall"]
-        ],
-        left_on="LapEndSeconds",
-        right_on="WeatherTimeSeconds",
-        direction="nearest",
-    )
-    return merged.drop(columns=["WeatherTimeSeconds", "LapEndSeconds"], errors="ignore")
+def _tyres_at_laps(laps: pd.DataFrame, updates: pd.DataFrame) -> pd.DataFrame:
+    """Use pit exits already observed and tyre messages received by lap end."""
+    out = laps.sort_values(["DriverNumber", "LapNumber"]).copy()
+    pit_exit = out["PitOutTime"].le(out["Time"]) & out["LapNumber"].gt(1)
+    out["Stint"] = pit_exit.groupby(out["DriverNumber"], dropna=False).cumsum() + 1
+    stint_lap = out.groupby(["DriverNumber", "Stint"]).cumcount() + 1
+
+    fields = ["Compound", "StartLaps", "FreshTyre"]
+    messages = updates.rename(columns={"Driver": "DriverNumber", "New": "FreshTyre"})[
+        ["Time", "DriverNumber", "Stint", *fields]
+    ].dropna(subset=fields, how="all").sort_values("Time", kind="stable")
+    messages["Stint"] = messages["Stint"] + 1  # FastF1 message stints start at zero.
+    messages[fields] = messages.groupby(["DriverNumber", "Stint"])[fields].ffill()
+
+    latest = _asof_at_lap_end(out, messages, by=["DriverNumber", "Stint"])
+    out["Compound"] = latest["Compound"].to_numpy()
+    out["FreshTyre"] = latest["FreshTyre"].to_numpy()
+    out["TyreLife"] = latest["StartLaps"].to_numpy() + stint_lap
+    return out
 
 
 def collect_race_laps(
     year: int,
     event: str | int,
     cache_dir: str | Path,
+    *,
+    offline: bool = False,
 ) -> pd.DataFrame:
     """Load one race session and return a flat lap-level DataFrame."""
     import fastf1
+    from fastf1 import _api
 
     cache_path = resolve_path(cache_dir)
     cache_path.mkdir(parents=True, exist_ok=True)
     fastf1.Cache.enable_cache(str(cache_path))
+    fastf1.Cache.offline_mode(offline)
 
     session = fastf1.get_session(year, event, "R")
     session.load(laps=True, weather=True, telemetry=False, messages=False)
@@ -74,6 +100,8 @@ def collect_race_laps(
 
     weather = session.weather_data
     laps = _weather_at_laps(laps, weather)
+    # Session.laps backdates delayed tyre corrections to the start of a stint.
+    laps = _tyres_at_laps(laps, _api.timing_app_data(session.api_path))
 
     laps["Year"] = year
     laps["Track"] = track_name
@@ -107,13 +135,14 @@ def collect_race_laps(
     return laps[available].reset_index(drop=True)
 
 
-def list_race_events(year: int, cache_dir: str | Path) -> list[Any]:
+def list_race_events(year: int, cache_dir: str | Path, *, offline: bool = False) -> list[Any]:
     """Return FastF1 event identifiers for race weekends in a season."""
     import fastf1
 
     cache_path = resolve_path(cache_dir)
     cache_path.mkdir(parents=True, exist_ok=True)
     fastf1.Cache.enable_cache(str(cache_path))
+    fastf1.Cache.offline_mode(offline)
 
     schedule = fastf1.get_event_schedule(year, include_testing=False)
     # Conventional races only (exclude sprint-only quirks by requiring a Race)
@@ -126,7 +155,9 @@ def list_race_events(year: int, cache_dir: str | Path) -> list[Any]:
     return events
 
 
-def build_dataset(config: dict[str, Any], events: list[str] | None = None) -> pd.DataFrame:
+def build_dataset(
+    config: dict[str, Any], events: list[str] | None = None, *, offline: bool = False
+) -> pd.DataFrame:
     """Download and concatenate race laps for configured seasons."""
     data_cfg = config["data"]
     seasons = data_cfg["seasons"]
@@ -139,11 +170,11 @@ def build_dataset(config: dict[str, Any], events: list[str] | None = None) -> pd
     failures: list[str] = []
 
     for year in seasons:
-        year_events = configured_events or list_race_events(year, cache_dir)
+        year_events = configured_events or list_race_events(year, cache_dir, offline=offline)
         for event in tqdm(year_events, desc=f"Collecting {year}"):
             label = f"{year} {event}"
             try:
-                df = collect_race_laps(year, event, cache_dir)
+                df = collect_race_laps(year, event, cache_dir, offline=offline)
                 if df.empty:
                     logger.warning("No laps for %s", label)
                     continue

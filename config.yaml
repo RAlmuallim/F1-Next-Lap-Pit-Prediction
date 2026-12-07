@@ -5,9 +5,9 @@ data:
   # Leave empty to load all available race weekends for each season.
   events: []
   cache_dir: data/cache
-  raw_dir: data/raw
-  processed_path: data/processed/pit_features.parquet
-  # Fallback synthetic dataset size if live download fails / --demo is used
+  raw_dir: data/raw/point_in_time
+  processed_path: data/processed/pit_features_point_in_time.parquet
+  # Synthetic dataset size for --demo
   demo_rows: 8000
 
 features:
@@ -18,7 +18,6 @@ features:
     - Rainfall
   numeric:
     - LapNumber
-    - RaceProgress
     - TyreLife
     - Stint
     - Position

@@ -14,30 +14,19 @@ COMPOUND_FLAGS = {
 }
 
 
-def engineer_features(raw: pd.DataFrame) -> pd.DataFrame:
-    """
-    Build supervised learning rows from raw lap data.
+DRIVER_GROUP = ["RaceId", "Driver"]
 
-    Target ``PitNextLap`` is 1 when the same driver pits on the *following* lap
-    (PitInTime present on lap n+1). Current pit-in laps are excluded as inputs
-    because the decision has already been executed.
-    """
-    df = raw.copy()
-    df = df.sort_values(["RaceId", "Driver", "LapNumber"]).reset_index(drop=True)
 
-    # Target: pit decision realized on the next lap
-    df["PitNextLap"] = (
-        df.groupby(["RaceId", "Driver"])["PitInThisLap"].shift(-1).fillna(0).astype(int)
-    )
-
-    # Race progress (0–1). Prefer max lap in race; fall back per driver.
-    race_max = df.groupby("RaceId")["LapNumber"].transform("max")
-    df["RaceProgress"] = (df["LapNumber"] / race_max).clip(0, 1)
-
-    # Pace relative to driver's rolling median on current stint (degradation proxy)
+def build_lap_features(raw: pd.DataFrame) -> pd.DataFrame:
+    """Compute lap-end features without requiring a following lap or a label."""
+    df = raw.sort_values([*DRIVER_GROUP, "LapNumber"]).reset_index(drop=True)
     df["LapTimeSeconds"] = pd.to_numeric(df["LapTimeSeconds"], errors="coerce")
-    stint_median = df.groupby(["RaceId", "Driver", "Stint"])["LapTimeSeconds"].transform(
-        "median"
+    for col in ["TrackTemp", "AirTemp", "Humidity", "TyreLife", "Stint"]:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    stint_median = df.groupby([*DRIVER_GROUP, "Stint"])["LapTimeSeconds"].transform(
+        lambda lap_times: lap_times.expanding().median()
     )
     df["PaceDelta"] = df["LapTimeSeconds"] - stint_median
 
@@ -46,20 +35,22 @@ def engineer_features(raw: pd.DataFrame) -> pd.DataFrame:
     df["GapToLeader"] = (df["Position"] - 1).clip(lower=0)
 
     # Compound one-hot style flags (also keep Compound for categorical encoding)
-    compound = df["Compound"].astype(str).str.upper().fillna("UNKNOWN")
+    compound = df["Compound"].astype("string").str.upper().fillna("UNKNOWN")
     df["Compound"] = compound
     for name, col in COMPOUND_FLAGS.items():
         df[col] = (compound == name).astype(int)
 
-    df["FreshTyre"] = df["FreshTyre"].fillna(False).astype(bool)
-    df["Rainfall"] = df["Rainfall"].fillna(False).astype(bool)
+    df["FreshTyre"] = df["FreshTyre"].astype("boolean")
+    df["Rainfall"] = df["Rainfall"].astype("boolean")
+    return df
 
-    for col in ["TrackTemp", "AirTemp", "Humidity", "TyreLife", "Stint"]:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    # Drop laps where we cannot observe the next lap (final lap) or incomplete features
-    df = df[df.groupby(["RaceId", "Driver"])["LapNumber"].transform("max") > df["LapNumber"]]
+def engineer_features(raw: pd.DataFrame) -> pd.DataFrame:
+    """Build supervised rows using the next recorded lap for the label."""
+    df = build_lap_features(raw)
+    next_pit = df.groupby(DRIVER_GROUP)["PitInThisLap"].shift(-1)
+    df = df.loc[next_pit.notna()].copy()
+    df["PitNextLap"] = next_pit.loc[df.index].astype(int)
 
     # Exclude current pit-in / pit-out laps from training rows (decision already made / out-lap noise)
     df = df[(df["PitInThisLap"] == 0) & (df["IsPitOutLap"] == 0)]
