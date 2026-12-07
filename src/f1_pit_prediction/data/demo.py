@@ -149,6 +149,7 @@ def generate_demo_dataset(n_rows: int = 8000, seed: int = 42) -> pd.DataFrame:
         df.groupby(["RaceId", "Driver"])["PitInThisLap"].shift(1).fillna(0).astype(int)
     )
     df = df.drop(columns=["_pit_next_planned"])
+    df["LapEndSeconds"] = df.groupby(["RaceId", "Driver"])["LapTimeSeconds"].cumsum()
 
     # Trim whole races until near the requested size (keeps lap sequences intact)
     if len(df) > n_rows:

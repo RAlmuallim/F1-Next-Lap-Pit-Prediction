@@ -34,6 +34,12 @@ def build_lap_features(raw: pd.DataFrame) -> pd.DataFrame:
     df["Position"] = pd.to_numeric(df["Position"], errors="coerce")
     df["GapToLeader"] = (df["Position"] - 1).clip(lower=0)
 
+    status = df["TrackStatus"].astype("string").fillna("")
+    df["SafetyCar"] = status.str.contains("4", regex=False).astype(int)
+    df["VSC"] = status.str.contains("[67]").astype(int)
+
+    df = _add_gaps(df)
+
     # Compound one-hot style flags (also keep Compound for categorical encoding)
     compound = df["Compound"].astype("string").str.upper().fillna("UNKNOWN")
     df["Compound"] = compound
@@ -42,6 +48,21 @@ def build_lap_features(raw: pd.DataFrame) -> pd.DataFrame:
 
     df["FreshTyre"] = df["FreshTyre"].astype("boolean")
     df["Rainfall"] = df["Rainfall"].astype("boolean")
+    return df
+
+
+def _add_gaps(df: pd.DataFrame) -> pd.DataFrame:
+    """Gaps to neighbouring cars using only line crossings seen by this lap's end."""
+    t = pd.to_numeric(df["LapEndSeconds"], errors="coerce").rename("t")
+    timed = df.loc[t.notna(), ["RaceId", "LapNumber"]].join(t).sort_values("t")
+    same_lap = timed.groupby(["RaceId", "LapNumber"])["t"]
+    # Car ahead on this lap crossed the line before us, so its gap is already known.
+    df["GapAhead"] = timed["t"] - same_lap.shift(1)
+    # Car behind crosses this lap's line later; use its previous-lap crossing if already seen.
+    behind = same_lap.shift(-1).reindex(df.index)
+    prev_behind = behind.groupby([df["RaceId"], df["Driver"]]).shift(1)
+    prev_t = t.groupby([df["RaceId"], df["Driver"]]).shift(1)
+    df["GapBehind"] = (prev_behind - prev_t).where(prev_behind <= t)
     return df
 
 

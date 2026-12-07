@@ -24,6 +24,10 @@ features:
     - GapToLeader
     - LapTimeSeconds
     - PaceDelta
+    - GapAhead
+    - GapBehind
+    - SafetyCar
+    - VSC
     - TrackTemp
     - AirTemp
     - Humidity

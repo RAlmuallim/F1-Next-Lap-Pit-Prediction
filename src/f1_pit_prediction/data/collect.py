@@ -107,6 +107,7 @@ def collect_race_laps(
     laps["Track"] = track_name
     laps["RaceId"] = race_id
     laps["LapTimeSeconds"] = _timedelta_to_seconds(laps["LapTime"])
+    laps["LapEndSeconds"] = _timedelta_to_seconds(laps["Time"])
     laps["PitInThisLap"] = laps["PitInTime"].notna().astype(int)
     laps["IsPitOutLap"] = laps["PitOutTime"].notna().astype(int)
 
@@ -123,6 +124,7 @@ def collect_race_laps(
         "TyreLife",
         "FreshTyre",
         "LapTimeSeconds",
+        "LapEndSeconds",
         "PitInThisLap",
         "IsPitOutLap",
         "TrackTemp",

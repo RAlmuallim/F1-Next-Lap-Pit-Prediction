@@ -22,6 +22,8 @@ def lap_rows():
         "LapNumber": [1, 2, 3, 4, 5, 6],
         "Stint": [1, 1, 1, 2, 2, 2],
         "LapTimeSeconds": [90, 94, 92, 100, 106, 102],
+        "LapEndSeconds": [90, 184, 276, 376, 482, 584],
+        "TrackStatus": ["1", "1", "14", "4", "1", "16"],
         "Position": [2] * 6,
         "Compound": ["SOFT"] * 3 + ["HARD"] * 3,
         "TyreLife": [1, 2, 3] * 2,
@@ -60,6 +62,25 @@ class LapFeatureTest(unittest.TestCase):
         original = result[result.RaceId.eq("race") & result.Driver.eq("driver")]
         self.assertEqual(original.PaceDelta.tolist(), [0, 2, 0, 0, 3, 0])
         self.assertTrue(result.loc[result.LapNumber.eq(1), "PaceDelta"].eq(0).all())
+
+    def test_gaps_use_only_crossings_seen_by_lap_end(self):
+        raw = pd.concat([
+            lap_rows().iloc[:3].assign(Driver=name, LapEndSeconds=times)
+            for name, times in [("A", [90, 180, 270]), ("B", [92, 183, 275]), ("C", [200, 270, 380])]
+        ])
+        result = build_lap_features(raw).set_index(["Driver", "LapNumber"])
+        self.assertEqual(result.loc[("B", 2), "GapAhead"], 3)
+        self.assertTrue(np.isnan(result.loc[("A", 2), "GapAhead"]))
+        # Gap behind comes from the previous lap, once the car behind has crossed it.
+        self.assertEqual(result.loc[("A", 2), "GapBehind"], 2)
+        self.assertTrue(np.isnan(result.loc[("B", 2), "GapBehind"]))  # C crosses lap 1 at 200 > 183
+        self.assertEqual(result.loc[("B", 3), "GapBehind"], 270 - 183)
+        self.assertTrue(np.isnan(result.loc[("C", 2), "GapBehind"]))
+
+    def test_status_flags(self):
+        result = build_lap_features(lap_rows())
+        self.assertEqual(result.SafetyCar.tolist(), [0, 0, 1, 1, 0, 0])
+        self.assertEqual(result.VSC.tolist(), [0, 0, 0, 0, 0, 1])
 
     def test_next_lap_label_and_pit_lap_eligibility(self):
         features = engineer_features(lap_rows())
