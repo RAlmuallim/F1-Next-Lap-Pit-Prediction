@@ -66,18 +66,26 @@ def _add_gaps(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def engineer_features(raw: pd.DataFrame) -> pd.DataFrame:
-    """Build supervised rows using the next recorded lap for the label."""
+def target_name(horizon: int = 1) -> str:
+    return "PitNextLap" if horizon == 1 else f"PitWithin{horizon}Laps"
+
+
+def engineer_features(raw: pd.DataFrame, horizon: int = 1) -> pd.DataFrame:
+    """Build supervised rows labelled 1 if the driver pits within the next ``horizon`` recorded laps.
+
+    Rows without ``horizon`` following laps are dropped so a late retirement can't hide a stop.
+    """
     df = build_lap_features(raw)
-    next_pit = df.groupby(DRIVER_GROUP)["PitInThisLap"].shift(-1)
-    df = df.loc[next_pit.notna()].copy()
-    df["PitNextLap"] = next_pit.loc[df.index].astype(int)
+    pits = df.groupby(DRIVER_GROUP)["PitInThisLap"]
+    future = pd.concat([pits.shift(-k) for k in range(1, horizon + 1)], axis=1)
+    df = df.loc[future.notna().all(axis=1)].copy()
+    df[target_name(horizon)] = future.loc[df.index].max(axis=1).astype(int)
 
     # Exclude current pit-in / pit-out laps from training rows (decision already made / out-lap noise)
     df = df[(df["PitInThisLap"] == 0) & (df["IsPitOutLap"] == 0)]
 
     # Drop rows missing critical fields
-    required = ["Compound", "TyreLife", "LapNumber", "Position", "Track", "PitNextLap"]
+    required = ["Compound", "TyreLife", "LapNumber", "Position", "Track"]
     df = df.dropna(subset=[c for c in required if c in df.columns])
 
     return df.reset_index(drop=True)

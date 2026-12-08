@@ -6,13 +6,14 @@ import argparse
 import hashlib
 import json
 import logging
+from pathlib import Path
 from typing import Sequence
 
 import pandas as pd
 
 from f1_pit_prediction.data.collect import build_dataset
 from f1_pit_prediction.data.demo import generate_demo_dataset
-from f1_pit_prediction.data.features import engineer_features
+from f1_pit_prediction.data.features import engineer_features, target_name
 from f1_pit_prediction.models.evaluate import save_report
 from f1_pit_prediction.models.train import run_experiment
 from f1_pit_prediction.utils.config import load_config, resolve_path
@@ -54,6 +55,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional FastF1 event names to limit collection",
     )
     parser.add_argument(
+        "--horizon",
+        type=int,
+        help="Predict a pit entry within this many laps (default: config horizon, 1)",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -85,6 +91,19 @@ def run(argv: Sequence[str] | None = None) -> int:
     )
     log = logging.getLogger("pipeline")
     config = load_config(args.config)
+    if args.horizon:
+        config["horizon"] = args.horizon
+    horizon = int(config.get("horizon", 1))
+    if horizon < 1:
+        parser.error("--horizon must be at least 1")
+    if horizon > 1:
+        if args.benchmark_manifest:
+            parser.error("--benchmark-manifest is for the next-lap target")
+        # Keep each horizon's table and outputs apart.
+        processed = Path(config["data"]["processed_path"])
+        config["data"]["processed_path"] = str(processed.with_stem(f"{processed.stem}_h{horizon}"))
+        for key, path in config["outputs"].items():
+            config["outputs"][key] = f"{path}_h{horizon}"
 
     processed_path = resolve_path(config["data"]["processed_path"])
     processed_path.parent.mkdir(parents=True, exist_ok=True)
@@ -92,6 +111,8 @@ def run(argv: Sequence[str] | None = None) -> int:
     if args.skip_collect and processed_path.exists():
         log.info("Loading processed features from %s", processed_path)
         features = pd.read_parquet(processed_path)
+        if target_name(horizon) not in features.columns:
+            raise ValueError("Processed table has a different target. Rerun without --skip-collect.")
         if "RaceProgress" in features.columns:
             raise ValueError("Legacy features detected. Rerun without --skip-collect.")
     else:
@@ -106,7 +127,7 @@ def run(argv: Sequence[str] | None = None) -> int:
             raw = build_dataset(config, events=args.events, offline=args.offline)
 
         log.info("Engineering features (%d raw laps) ...", len(raw))
-        features = engineer_features(raw)
+        features = engineer_features(raw, horizon)
         features.to_parquet(processed_path, index=False)
         log.info("Saved processed features → %s (%d rows)", processed_path, len(features))
 

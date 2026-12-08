@@ -10,7 +10,7 @@ from sklearn.model_selection import cross_validate
 
 from f1_pit_prediction.data.collect import _tyres_at_laps, _weather_at_laps
 from f1_pit_prediction.data.features import build_lap_features, engineer_features
-from f1_pit_prediction.models.train import group_train_test_split, prepare_xy, run_experiment
+from f1_pit_prediction.models.train import alert_threshold, group_train_test_split, prepare_xy, run_experiment
 from f1_pit_prediction.utils.config import load_config
 
 
@@ -90,6 +90,19 @@ class LapFeatureTest(unittest.TestCase):
         config["features"]["numeric"].extend(["PitNextLap", "PitInThisLap", "IsPitOutLap"])
         X, _, _, _, _ = prepare_xy(features, config)
         self.assertTrue({"PitNextLap", "RaceProgress", "PitInThisLap", "IsPitOutLap"}.isdisjoint(X))
+
+    def test_horizon_label_needs_every_following_lap(self):
+        features = engineer_features(lap_rows(), horizon=2)
+        # Lap 5 has only one following lap, so it is dropped.
+        self.assertEqual(features.LapNumber.tolist(), [1, 2])
+        self.assertEqual(features.PitWithin2Laps.tolist(), [1, 1])
+        self.assertNotIn("PitNextLap", features)
+
+    def test_alert_threshold_reaches_target_recall(self):
+        y = pd.Series([0, 1, 0, 1, 1, 0, 1])
+        proba = np.array([0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.9])
+        self.assertEqual(alert_threshold(y, proba, 0.75), 0.4)
+        self.assertEqual(alert_threshold(y, proba, 0.9), 0.2)
 
     def test_weather_uses_readings_available_at_lap_end(self):
         laps = pd.DataFrame({"Time": pd.to_timedelta([19, 5, 10, None], unit="s")})

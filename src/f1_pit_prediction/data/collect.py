@@ -26,6 +26,9 @@ def _asof_at_lap_end(
     """Look up timestamped observations while preserving lap row order."""
     keys = ["Time", *(by or [])]
     lap_times = laps[keys].reset_index(drop=True).rename_axis("LapRow").reset_index()
+    # FastF1 caches can mix timedelta units (us vs ns); merge_asof needs one.
+    lap_times["Time"] = lap_times["Time"].astype("timedelta64[ns]")
+    observations = observations.assign(Time=observations["Time"].astype("timedelta64[ns]"))
     latest = pd.merge_asof(
         lap_times.dropna(subset=keys).sort_values("Time", kind="stable"),
         observations.dropna(subset=keys).sort_values("Time", kind="stable"),

@@ -11,10 +11,13 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GroupKFold, cross_validate
+from sklearn.metrics import precision_recall_curve
+from sklearn.model_selection import GroupKFold, cross_val_predict, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC
+
+from f1_pit_prediction.data.features import target_name
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +122,7 @@ def prepare_xy(
     df: pd.DataFrame,
     config: dict[str, Any],
 ) -> tuple[pd.DataFrame, pd.Series, pd.Series, list[str], list[str]]:
-    target = config["target"]
+    target = target_name(config.get("horizon", 1))
     excluded = {target, "PitNextLap", "PitInThisLap", "IsPitOutLap", "RaceProgress"}
     categorical = [c for c in config["features"]["categorical"] if c in df.columns and c not in excluded]
     numeric = [c for c in config["features"]["numeric"] if c in df.columns and c not in excluded]
@@ -189,6 +192,12 @@ def _make_pipeline(estimator: Any, preprocessor: ColumnTransformer) -> Pipeline:
     return pipeline_type([("preprocess", preprocessor), ("model", estimator)])
 
 
+def alert_threshold(y: pd.Series, proba: np.ndarray, recall: float) -> float:
+    """Highest threshold whose recall on ``proba`` is at least ``recall``."""
+    _, recalls, thresholds = precision_recall_curve(y, proba)
+    return float(thresholds[recalls[:-1] >= recall].max())
+
+
 def cross_validate_model(
     name: str,
     estimator: Any,
@@ -197,6 +206,7 @@ def cross_validate_model(
     y: pd.Series,
     groups: pd.Series,
     n_splits: int,
+    alert_recall: float = 0.9,
 ) -> dict[str, float]:
     pipe = _make_pipeline(estimator, preprocessor)
     n_unique = groups.nunique()
@@ -216,7 +226,9 @@ def cross_validate_model(
         return_train_score=False,
     )
 
-    summary = {"model": name, "cv_splits": splits}
+    # Out-of-fold probabilities set the alert threshold without touching held-out races.
+    oof = cross_val_predict(pipe, X, y, groups=groups, cv=cv, method="predict_proba", n_jobs=-1)[:, 1]
+    summary = {"model": name, "cv_splits": splits, "alert_threshold": alert_threshold(y, oof, alert_recall)}
     for key, values in scores.items():
         if key.startswith("test_"):
             metric = key.replace("test_", "")
@@ -279,6 +291,7 @@ def run_experiment(
             y_train,
             g_train,
             n_splits=config["cv"]["n_splits"],
+            alert_recall=config.get("alert_recall", 0.9),
         )
         cv_rows.append(cv_summary)
 
@@ -287,7 +300,9 @@ def run_experiment(
         # cross_validate fits clones, leaving this estimator unfitted.
         pipe = fit_pipeline(estimator, pre_final, X_train, y_train)
         fitted[name] = pipe
-        test_rows.append(evaluate_on_test(name, pipe, X_test, y_test))
+        test_rows.append(
+            evaluate_on_test(name, pipe, X_test, y_test, cv_summary["alert_threshold"], g_test)
+        )
 
     cv_df = pd.DataFrame(cv_rows).sort_values("cv_average_precision_mean", ascending=False)
     test_df = pd.DataFrame(test_rows).sort_values("test_average_precision", ascending=False)
