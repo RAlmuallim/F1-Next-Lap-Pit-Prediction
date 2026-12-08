@@ -32,9 +32,13 @@ def evaluate_on_test(
     pipe: Pipeline,
     X_test: pd.DataFrame,
     y_test: pd.Series,
+    alert_threshold: float,
+    groups: pd.Series,
 ) -> dict[str, float | str]:
     proba = _predict_proba(pipe, X_test)
     pred = (proba >= 0.5).astype(int)
+    alert = (proba >= alert_threshold).astype(int)
+    false_alerts = int(((alert == 1) & (y_test == 0)).sum())
     return {
         "model": name,
         "test_average_precision": float(average_precision_score(y_test, proba))
@@ -44,6 +48,10 @@ def evaluate_on_test(
         "test_recall": float(recall_score(y_test, pred, zero_division=0)),
         "test_f1": float(f1_score(y_test, pred, zero_division=0)),
         "test_accuracy": float(accuracy_score(y_test, pred)),
+        "alert_threshold": alert_threshold,
+        "test_alert_precision": float(precision_score(y_test, alert, zero_division=0)),
+        "test_alert_recall": float(recall_score(y_test, alert, zero_division=0)),
+        "test_false_alerts_per_race": false_alerts / groups.nunique(),
     }
 
 
@@ -89,7 +97,7 @@ def plot_comparison(
     metric_cols = [
         c
         for c in test_results.columns
-        if c.startswith("test_") and c != "model"
+        if c.startswith("test_") and c != "test_false_alerts_per_race"
     ]
     heat = test_results.set_index("model")[metric_cols]
     heat.columns = [c.replace("test_", "") for c in heat.columns]

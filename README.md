@@ -136,6 +136,17 @@ python scripts/run_pipeline.py --events "Bahrain Grand Prix" "Monaco Grand Prix"
 
 Once the FastF1 cache is populated, `--offline` rebuilds features using the cached sessions. `--skip-collect` reuses the configured engineered table when present. Use a table from the intended real-data run when comparing models.
 
+### Longer horizons and alert thresholds
+
+`--horizon k` labels a lap 1 when the driver pits within the next `k` laps (`PitWithin2Laps`, `PitWithin3Laps`). Laps without `k` following laps are dropped. Runs with `k > 1` write to `*_h{k}` data and output paths, so each horizon keeps its own table, reports and models.
+
+```bash
+python scripts/run_pipeline.py --offline --horizon 2
+python scripts/run_pipeline.py --offline --horizon 3
+```
+
+Every run also picks an alert threshold per model: the highest score that reaches `alert_recall` (default 0.9) on out-of-fold predictions from the training races. The held-out leaderboard reports precision, recall and false alerts per race at that threshold.
+
 ### Reproduce the matched benchmark
 
 Use the default config and keep all 46 races. With an empty cache, collect race sessions with the first command. With a populated cache, use the second. After a corrected benchmark run, the third command reuses its engineered data.
@@ -154,7 +165,7 @@ The benchmark checks the original lap keys and labels and the exact holdout race
 python -m unittest discover -s tests -v
 ```
 
-The seven tests cover feature stability when future laps or readings change, stint resets, separation of labels and features, disjoint races, fold-local preprocessing and class weighting, and the CLI.
+The tests cover feature stability when future laps or readings change, stint resets, separation of labels and features, disjoint races, fold-local preprocessing and class weighting, and the CLI.
 
 ## Project structure
 

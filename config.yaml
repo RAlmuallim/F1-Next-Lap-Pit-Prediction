@@ -37,7 +37,11 @@ features:
     - InterFlag
     - WetFlag
 
-target: PitNextLap
+# Label: pit within the next `horizon` laps (1 = PitNextLap, k = PitWithin{k}Laps).
+# Override per run with --horizon; k > 1 writes data and outputs to *_h{k} paths.
+horizon: 1
+# Alert threshold = highest score reaching this recall on training-race out-of-fold predictions.
+alert_recall: 0.9
 
 split:
   test_size: 0.2
